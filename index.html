@@ -115,7 +115,10 @@
     position: relative; width: 100%; height: 100%;
     transform-style: preserve-3d;
     will-change: transform;
-    animation: girar-medalha 6s linear infinite;
+    /* Gira sempre, continuamente, ao usar o app (Livro e PTR).
+       Só para na impressão/PDF, onde sai parada e de frente. */
+    animation: girar-medalha 6s linear infinite !important;
+    animation-play-state: running !important;
   }
   @keyframes girar-medalha {
     from { transform: rotateY(0deg); }
@@ -209,8 +212,20 @@
      visualmente; no PDF substituem o input para o texto longo quebrar de
      linha em vez de cortar, e o horário sair sempre em 24h. */
   .espelho-campo, .espelho-hora { display: none; }
-  @media (prefers-reduced-motion: reduce) {
-    .medalha-giro, .cabecalho .medalha::after, .medalha-face::after { animation: none !important; }
+  /* Mesmo com "reduzir movimento" ligado no aparelho, o brasão continua
+     girando: foi essa configuração que fazia a medalha ficar parada.
+     O giro é pedido expresso de uso; só o PDF/impressão o para. */
+  @media screen and (prefers-reduced-motion: reduce) {
+    .medalha-giro {
+      animation: girar-medalha 6s linear infinite !important;
+      animation-play-state: running !important;
+    }
+    .cabecalho .medalha::after, .medalha-face::after {
+      animation-duration: 6s !important;
+      animation-timing-function: linear !important;
+      animation-iteration-count: infinite !important;
+      animation-play-state: running !important;
+    }
   }
 
   .chips { display: flex; flex-wrap: wrap; gap: 9px; padding: 9px 12px 13px; }

@@ -615,12 +615,27 @@
     .ptr-ass-mini img { max-height: 40px; }
     .ptr-ass-mini .vazio { display: none; }
     .ptr-legendas { font-size: 11.5px; padding: 6px 8px; margin-bottom: 6px; line-height: 1.45; break-inside: avoid; }
-    .ptr-fotos { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; margin-bottom: 6px; }
+    /* PTR página 2: registro de imagens inteiro na segunda página, com as
+       assinaturas. Quebra antes do título: foto nunca começa no fim da
+       página 1 nem é partida pela quebra (era o corte no PDF). */
+    .ptr-registro-titulo { break-before: page; page-break-before: always; margin-top: 0; break-after: avoid; }
+    .ptr-fotos-bloco { padding: 6px !important; margin-bottom: 5px; }
+    .ptr-fotos { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; margin-bottom: 0; }
     .ptr-foto { padding: 6px; break-inside: avoid; background: transparent; }
-    .ptr-foto-area { border: 1px solid #bbb; }
-    .ptr-foto-legenda { margin-top: 5px; }
-    .ptr-foto-legenda .entrada { border: 0; min-height: 0; padding: 2px 4px; font-size: 12.5px; }
-    .ptr-responsavel { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 8px; }
+    /* Altura fixa que cabe na página 2 (2 fileiras + legendas + assinaturas
+       + rodapé) e foto inteira, sem corte: contain no lugar do cover da tela */
+    .ptr-foto-area {
+      border: 1px solid #bbb; background: transparent;
+      aspect-ratio: auto; height: 90mm; max-height: 90mm;
+    }
+    .ptr-foto-area img {
+      width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+      object-fit: contain; object-position: center;
+    }
+    .ptr-foto-legenda { margin-top: 5px; align-items: flex-start; break-inside: avoid; }
+    .ptr-foto-legenda .entrada { border: 0; min-height: 0; padding: 2px 4px; font-size: 12.5px; line-height: 1.3; }
+    .ptr-assinaturas-titulo { break-after: avoid; }
+    .ptr-responsavel { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 8px; break-inside: avoid; }
     .ptr-responsavel .assinatura { padding: 7px 9px; display: block; }
     #pagina-ptr .ass-campos .entrada { height: auto; }
     .ptr-foto-legenda .espelho-campo { flex: 1; min-width: 0; }
@@ -861,12 +876,12 @@
 
       <div class="ptr-legendas"><b>LEGENDAS:</b> P-Presente / F-Folga / Fa-Falta / LM-Licença Médica / DGS-Dispensa Gerente do Sescinc / DBH-Dispensa Banco de horas / EO-Empenho em ocorrência / FE-Férias (anuais) / OC-Operador da comunicação / ADM-Administrativo.</div>
 
-      <div class="secao-titulo" style="border-top:1px solid #111">Registro de imagens do treinamento</div>
-      <div class="bloco" style="padding:12px">
+      <div class="secao-titulo ptr-registro-titulo" style="border-top:1px solid #111">Registro de imagens do treinamento</div>
+      <div class="bloco ptr-fotos-bloco" style="padding:12px">
         <div class="ptr-fotos" id="ptr-fotos" style="margin-bottom:0"></div>
       </div>
 
-      <div class="secao-titulo" style="border-top:1px solid #111">Assinaturas — responsável pela instrução e gerente</div>
+      <div class="secao-titulo ptr-assinaturas-titulo" style="border-top:1px solid #111">Assinaturas — responsável pela instrução e gerente</div>
       <div class="bloco">
         <div class="ptr-responsavel">
           <div class="assinatura">

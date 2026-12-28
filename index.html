@@ -869,6 +869,11 @@
   .entrar-botoes .btn-acao { margin: 0; flex: 1 1 150px; min-height: 52px; font-size: 15.5px; }
   .entrar-botoes .btn-acao.forte { background: #24377e; color: #fff; }
   .entrar-botoes .btn-acao:disabled { opacity: .55; cursor: default; }
+  .btn-link {
+    display: block; margin: 12px auto 0; padding: 6px 10px; border: 0; background: transparent;
+    color: #24377e; font-size: 14.5px; font-weight: bold; text-decoration: underline; cursor: pointer;
+  }
+  .btn-link:disabled { opacity: .55; cursor: default; }
   .entrar-offline {
     background: #fff8e1; color: #6d4c00; border: 1px solid #e3c878;
     border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.45; margin: 0 0 14px;
@@ -918,6 +923,18 @@
         <div class="entrar-botoes">
           <button type="button" class="btn-acao" id="entrar-criar">Criar conta</button>
           <button type="submit" class="btn-acao forte" id="entrar-entrar">Entrar</button>
+        </div>
+        <button type="button" class="btn-link" id="entrar-recuperar">Esqueci minha senha</button>
+      </form>
+      <form id="recuperar-form" novalidate hidden>
+        <p class="entrar-sub">Crie uma <b>nova senha</b> para a sua conta. Depois de salvar, você já entra no Livro e no PTR.</p>
+        <label>Nova senha
+          <input type="password" id="recuperar-senha" autocomplete="new-password" />
+        </label>
+        <p class="sync-erro" id="recuperar-erro" role="alert" hidden></p>
+        <div class="entrar-botoes">
+          <button type="button" class="btn-acao" id="recuperar-cancelar">Cancelar</button>
+          <button type="submit" class="btn-acao forte" id="recuperar-salvar">Salvar nova senha</button>
         </div>
       </form>
     </div>
@@ -1274,6 +1291,7 @@
           <button type="button" class="btn-acao" id="sync-criar">Criar conta</button>
           <button type="submit" class="btn-acao forte" id="sync-entrar">Entrar</button>
         </div>
+        <button type="button" class="btn-link" id="sync-recuperar">Esqueci minha senha</button>
       </form>
     </div>
     <div id="sync-logado" hidden>
@@ -2353,6 +2371,19 @@
     canvas.addEventListener(ev, function () { tracoAtual = null; });
   });
 
+  /* Assinatura desenhada em PNG reduzido (máx. 720px de largura): nítida
+     no quadro e no PDF, mas leve para o histórico e para sincronizar —
+     no PTR são até 13 assinaturas no mesmo registro. */
+  function assinaturaLeve(origem) {
+    var escala = Math.min(1, 720 / origem.width);
+    if (escala >= 1) return origem.toDataURL("image/png");
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(origem.width * escala));
+    c.height = Math.max(1, Math.round(origem.height * escala));
+    c.getContext("2d").drawImage(origem, 0, 0, c.width, c.height);
+    return c.toDataURL("image/png");
+  }
+  window.assinaturaLeve = assinaturaLeve;
   function abrirAssinatura(i) {
     indiceAssinatura = i;
     tracos = []; tracoAtual = null; imagemBase = null; baseLimpa = false; baseCarregando = false;
@@ -2387,7 +2418,7 @@
       if (!tracos.length && baseLimpa) {
         form.assinaturas[indiceAssinatura].imagem = "";
       } else if (imagemBase && !baseLimpa) {
-        form.assinaturas[indiceAssinatura].imagem = canvas.toDataURL("image/png");
+        form.assinaturas[indiceAssinatura].imagem = assinaturaLeve(canvas);
       } else {
         var xs = [], ys = [];
         tracos.forEach(function (tr) { tr.forEach(function (pt) { xs.push(pt.x); ys.push(pt.y); }); });
@@ -2400,7 +2431,7 @@
         recorte.width = Math.max(1, Math.round(x1 - x0));
         recorte.height = Math.max(1, Math.round(y1 - y0));
         recorte.getContext("2d").drawImage(canvas, x0, y0, recorte.width, recorte.height, 0, 0, recorte.width, recorte.height);
-        form.assinaturas[indiceAssinatura].imagem = recorte.toDataURL("image/png");
+        form.assinaturas[indiceAssinatura].imagem = assinaturaLeve(recorte);
       }
       renderAssinaturas(); salvar();
     }
@@ -3383,12 +3414,7 @@
     }
     statusPtr("Preparando a foto " + (idx + 1) + "…");
     var histIdFoto = ptr._histId || null;
-    var leitor = new FileReader();
-    leitor.onerror = function () { statusPtr("Não foi possível ler essa foto. Tente outra."); };
-    leitor.onload = function () {
-      var img = new Image();
-      img.onerror = function () { statusPtr("Não foi possível ler essa foto. Tente outra."); };
-      img.onload = function () {
+    function usarImagemFoto(img) {
         if (!img.width || !img.height) { statusPtr("Não foi possível ler essa foto. Tente outra."); return; }
         if (histIdFoto && ptr._histId && ptr._histId !== histIdFoto) {
           statusPtr("O PTR aberto mudou enquanto a foto era preparada. Escolha a foto de novo neste registro.");
@@ -3427,10 +3453,35 @@
         } else {
           statusPtr("Foto " + (idx + 1) + " adicionada, mas não coube na memória deste aparelho. Ela está sendo enviada para a conta — aguarde “Sincronizado ✓” acima e não feche a página.");
         }
+    }
+    function lerComFileReader() {
+      var leitor = new FileReader();
+      leitor.onerror = function () { statusPtr("Não foi possível ler essa foto. Tente outra."); };
+      leitor.onload = function () {
+        var img = new Image();
+        img.onerror = function () { statusPtr("Não foi possível ler essa foto. Tente outra."); };
+        img.onload = function () { usarImagemFoto(img); };
+        img.src = leitor.result;
       };
-      img.src = leitor.result;
-    };
-    leitor.readAsDataURL(arquivo);
+      leitor.readAsDataURL(arquivo);
+    }
+    /* Foto de celular em pé (EXIF): createImageBitmap com
+       imageOrientation já entrega a foto na orientação certa, para ela
+       não sair deitada no PTR/PDF. Sem suporte, cai no caminho antigo. */
+    if (window.createImageBitmap) {
+      var promessaBitmap;
+      try {
+        promessaBitmap = createImageBitmap(arquivo, { imageOrientation: "from-image" });
+      } catch (e) {
+        promessaBitmap = createImageBitmap(arquivo);
+      }
+      promessaBitmap.then(function (bitmap) {
+        usarImagemFoto(bitmap);
+        if (bitmap.close) bitmap.close();
+      }, lerComFileReader);
+    } else {
+      lerComFileReader();
+    }
   }
 
   /* ---------- Assinatura desenhada PTR ---------- */
@@ -3512,7 +3563,7 @@
       if (!tracosPtr.length && baseLimpaPtr) {
         aoSalvarAssPtr("");
       } else if (imagemBasePtr && !baseLimpaPtr) {
-        aoSalvarAssPtr(canvasPtr.toDataURL("image/png"));
+        aoSalvarAssPtr(window.assinaturaLeve(canvasPtr));
       } else {
         var xs = [], ys = [];
         tracosPtr.forEach(function (tr) { tr.forEach(function (pt) { xs.push(pt.x); ys.push(pt.y); }); });
@@ -3525,7 +3576,7 @@
         recorte.width = Math.max(1, Math.round(x1 - x0));
         recorte.height = Math.max(1, Math.round(y1 - y0));
         recorte.getContext("2d").drawImage(canvasPtr, x0, y0, recorte.width, recorte.height, 0, 0, recorte.width, recorte.height);
-        aoSalvarAssPtr(recorte.toDataURL("image/png"));
+        aoSalvarAssPtr(window.assinaturaLeve(recorte));
       }
     }
     aoSalvarAssPtr = null;
@@ -4173,7 +4224,10 @@
           return false;
         })
         .sort(function (a, b) { return (b.atualizadoEm || 0) - (a.atualizadoEm || 0); });
-      if (!gravarLocal(CHAVES_HIST[tipo], lista)) {
+      /* Nada mudou neste aparelho (sincronização periódica): não regrava
+         nem redesenha a tela à toa — só avisa quando há versão nova. */
+      var inalterado = JSON.stringify(lista) === JSON.stringify(locais);
+      if (!inalterado && !gravarLocal(CHAVES_HIST[tipo], lista)) {
         /* Baixou mas não coube neste aparelho: desfaz as marcações desta
            mistura e mostra o erro. Sem isto, a versão velha daqui era
            marcada como enviada e depois subia por cima da foto nova. */
@@ -4187,7 +4241,9 @@
       }
       gravarPendentes();
       resultado[tipo] = lista;
-      window.dispatchEvent(new CustomEvent("sync-recarregar", { detail: { tipo: tipo } }));
+      if (!inalterado) {
+        window.dispatchEvent(new CustomEvent("sync-recarregar", { detail: { tipo: tipo } }));
+      }
     });
     if (erroGravacao) throw erroGravacao;
     return { historicos: resultado, apagarDaConta: apagarDaConta };
@@ -4444,6 +4500,9 @@
     if (codigo === "user_already_exists" || /already registered/i.test(msg)) {
       return "Já existe conta com esse e-mail. Use Entrar (com a senha dela).";
     }
+    if (codigo === "signup_disabled" || /signups? (are )?not allowed|signup.*disabled/i.test(msg)) {
+      return "O cadastro de novas contas está fechado. Quem já tem conta entra normalmente; para uma pessoa nova da equipe, peça para liberarem o cadastro por um momento.";
+    }
     if (codigo === "weak_password" || /password/i.test(msg)) {
       return "Senha fraca ou curta demais: use pelo menos 6 caracteres.";
     }
@@ -4475,7 +4534,7 @@
   }
   function ocupado(sim, prefixo) {
     prefixo = prefixo || "entrar";
-    [prefixo + "-entrar", prefixo + "-criar", prefixo + "-cancelar"].forEach(function (id) {
+    [prefixo + "-entrar", prefixo + "-criar", prefixo + "-cancelar", prefixo + "-recuperar"].forEach(function (id) {
       if ($(id)) $(id).disabled = sim;
     });
     $(prefixo + "-entrar").textContent = sim ? "Entrando…" : "Entrar";
@@ -4551,14 +4610,125 @@
       .catch(function (erro) { mostrarErro(mensagemErro(erro, true), prefixo); })
       .then(function () { ocupado(false, prefixo); });
   }
+  /* Esqueci minha senha: o Supabase manda o link para o e-mail; ao abrir
+     o link, a página volta com os tokens no endereço (ver
+     processarLinkEmail) e pede a nova senha aqui mesmo. */
+  function recuperarSenha(prefixo) {
+    prefixo = prefixo || "entrar";
+    var email = $(prefixo + "-email").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      mostrarErro("Digite o e-mail da conta para receber o link de nova senha.", prefixo);
+      $(prefixo + "-email").focus();
+      return;
+    }
+    if (navigator.onLine === false) {
+      mostrarErro("Sem internet: é preciso conexão para recuperar a senha.", prefixo);
+      return;
+    }
+    mostrarErro("", prefixo);
+    ocupado(true, prefixo);
+    chamar("/auth/v1/recover", { metodo: "POST", corpo: { email: email } })
+      .then(function () {
+        mostrarAviso("Se houver conta com " + email + ", o link para criar uma nova senha " +
+          "chega nesse e-mail em instantes. Abra o link neste aparelho e defina a nova senha.", prefixo);
+      })
+      .catch(function (erro) { mostrarErro(mensagemErro(erro, false), prefixo); })
+      .then(function () { ocupado(false, prefixo); });
+  }
+  /* Link do e-mail (confirmar conta ou nova senha): volta com os tokens
+     no # do endereço. Confirmar já entra direto; nova senha pede a
+     senha nova antes de abrir o app. Os tokens saem do endereço na
+     hora, para não ficarem no histórico do navegador. */
+  var recuperacao = null; /* {access_token, refresh_token, expires_at, user} */
+  function processarLinkEmail() {
+    var hash = window.location.hash || "";
+    if (hash.length < 2) return false;
+    var params = {};
+    hash.slice(1).split("&").forEach(function (parte) {
+      var i = parte.indexOf("=");
+      if (i > 0) params[parte.slice(0, i)] = decodeURIComponent(parte.slice(i + 1).replace(/\+/g, " "));
+    });
+    if (!params.access_token && !params.error && !params.error_description) return false;
+    try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    if (!params.access_token) {
+      mostrarErro("Esse link do e-mail expirou ou já foi usado. Entre com e-mail e senha, " +
+        "ou toque em “Esqueci minha senha” para receber um link novo.", "entrar");
+      return true;
+    }
+    var dados = {
+      access_token: params.access_token,
+      refresh_token: params.refresh_token || "",
+      expires_at: Number(params.expires_at) ||
+        Math.floor(Date.now() / 1000) + (Number(params.expires_in) || 3600)
+    };
+    chamar("/auth/v1/user", { token: dados.access_token }).then(function (user) {
+      dados.user = user;
+      if (params.type === "recovery") {
+        recuperacao = dados;
+        sessao = null;
+        atualizarUI(); /* fica na tela de entrar, agora pedindo a nova senha */
+        $("entrar-form").hidden = true;
+        $("recuperar-form").hidden = false;
+        $("entrar-offline").hidden = true;
+        setTimeout(function () { $("recuperar-senha").focus(); }, 50);
+      } else {
+        guardarSessao(dados);
+        depoisDeEntrar();
+        mostrarAviso("", "entrar");
+      }
+    }).catch(function () {
+      mostrarErro("Esse link do e-mail expirou ou já foi usado. Entre com e-mail e senha, " +
+        "ou toque em “Esqueci minha senha” para receber um link novo.", "entrar");
+    });
+    return true;
+  }
+  function salvarNovaSenha() {
+    if (!recuperacao) return;
+    var senha = $("recuperar-senha").value;
+    var erroEl = $("recuperar-erro");
+    if (!senha || senha.length < 6) {
+      erroEl.textContent = "A nova senha precisa ter pelo menos 6 caracteres.";
+      erroEl.hidden = false;
+      $("recuperar-senha").focus();
+      return;
+    }
+    erroEl.hidden = true;
+    $("recuperar-salvar").disabled = true;
+    $("recuperar-cancelar").disabled = true;
+    chamar("/auth/v1/user", {
+      metodo: "PUT", token: recuperacao.access_token, corpo: { password: senha }
+    }).then(function (user) {
+      recuperacao.user = user || recuperacao.user;
+      guardarSessao(recuperacao);
+      recuperacao = null;
+      $("recuperar-senha").value = "";
+      $("recuperar-form").hidden = true;
+      $("entrar-form").hidden = false;
+      depoisDeEntrar();
+    }).catch(function (erro) {
+      erroEl.textContent = mensagemErro(erro, false);
+      erroEl.hidden = false;
+    }).then(function () {
+      $("recuperar-salvar").disabled = false;
+      $("recuperar-cancelar").disabled = false;
+    });
+  }
   function sair() {
     /* Não sai com alteração presa neste aparelho: tenta enviar a fila
-       primeiro (no máximo ~5s); o que não subir fica na fila e sobe
-       no próximo login. */
-    if (sessao && temPendentes()) {
+       primeiro (no máximo ~5s), inclusive se uma sincronização já
+       estiver rodando; o que não subir fica na fila e sobe no
+       próximo login. */
+    if (sessao && (temPendentes() || sincronizando)) {
       definirEstado("salvando");
-      var espera = new Promise(function (resolve) { setTimeout(resolve, 5000); });
-      Promise.race([enviarPendentesAgora(), espera]).then(function () { sairDeVez(); });
+      enviarPendentesAgora();
+      var inicio = Date.now();
+      (function aguardar() {
+        if ((!sincronizando && !temPendentes()) || Date.now() - inicio > 5000) {
+          sairDeVez();
+        } else {
+          setTimeout(aguardar, 250);
+        }
+      })();
       return;
     }
     sairDeVez();
@@ -4591,6 +4761,20 @@
   $("sync-fechar").addEventListener("click", fecharModal);
   $("sync-criar").addEventListener("click", function () { criarConta("sync"); });
   $("entrar-criar").addEventListener("click", function () { criarConta("entrar"); });
+  $("sync-recuperar").addEventListener("click", function () { recuperarSenha("sync"); });
+  $("entrar-recuperar").addEventListener("click", function () { recuperarSenha("entrar"); });
+  $("recuperar-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    salvarNovaSenha();
+  });
+  $("recuperar-cancelar").addEventListener("click", function () {
+    recuperacao = null;
+    $("recuperar-senha").value = "";
+    $("recuperar-erro").hidden = true;
+    $("recuperar-form").hidden = true;
+    $("entrar-form").hidden = false;
+    atualizarUI();
+  });
   $("entrar-form").addEventListener("submit", function (e) {
     e.preventDefault();
     entrar("entrar");
@@ -4617,7 +4801,12 @@
     if (brasao && $("entrar-brasao")) $("entrar-brasao").src = brasao.src;
   })();
   atualizarUI();
-  if (sessao) sincronizarAutomatico(); /* já logado: baixa sozinho ao abrir */
+  /* Voltou pelo link do e-mail (confirmar conta/nova senha)? Trata
+     antes de sincronizar; sem link, já logado baixa sozinho ao abrir.
+     Se o app já estava aberto na aba, o link só muda o # do endereço
+     sem recarregar — por isso também escuta a mudança do hash. */
+  window.addEventListener("hashchange", function () { processarLinkEmail(); });
+  if (!processarLinkEmail() && sessao) sincronizarAutomatico();
 })();
 </script>
 </body>

@@ -746,6 +746,26 @@
     .ptr-gerente { padding: 6px 9px; }
     .ptr-gerente .entrada { border: 0; border-bottom: 1px solid #111; border-radius: 0; height: auto; min-height: 0; padding: 1px 4px; font-size: 13px; line-height: 1.15; }
   }
+
+  /* ---------- Sincronização com login (teste) ---------- */
+  #sync-status { margin-top: 4px; }
+  #sync-status.sync-ok { color: #8fe3a8; }
+  #sync-status.sync-salvando { color: #f5e08c; }
+  #sync-status.sync-erro { color: #ffb4ab; }
+  .modal-sync { max-width: 440px; }
+  .modal-sync label { display: block; font-size: 13px; font-weight: bold; color: #333; margin-bottom: 10px; }
+  .modal-sync input {
+    display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 8px 11px;
+    font-size: 16px; border: 2px solid #9aa3b5; border-radius: 8px; background: #fff; color: #111;
+  }
+  .sync-erro {
+    background: #fdecea; color: #7a1a14; border: 1px solid #e5a49e;
+    border-radius: 8px; padding: 9px 11px; font-size: 14px;
+  }
+  .sync-ok-msg {
+    background: #e6f4ea; color: #14532d; border: 1px solid #8fc7a2;
+    border-radius: 8px; padding: 9px 11px; font-size: 14px;
+  }
 </style>
 </head>
 <body data-aba="livro">
@@ -758,6 +778,7 @@
     <button type="button" class="btn" id="btn-novo">Novo plantão</button>
     <button type="button" class="btn destaque" id="btn-pdf">Salvar em PDF</button>
     <button type="button" class="btn" id="btn-imprimir">Imprimir</button>
+    <button type="button" class="btn" id="btn-sync">Entrar</button>
   </div>
   <nav class="abas" role="tablist" aria-label="Páginas do app">
     <button type="button" class="aba" id="aba-livro" role="tab" aria-selected="true" aria-controls="pagina-livro">Livro de Serviço</button>
@@ -765,6 +786,7 @@
     <button type="button" class="aba aba-pequena" id="aba-historico" role="tab" aria-selected="false" aria-controls="pagina-historico">Histórico</button>
   </nav>
   <p class="dica">“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4).</p>
+  <p class="dica" id="sync-status" role="status">Sem login: os registros ficam só neste aparelho. Toque em <b>Entrar</b> para sincronizar entre celular e computador.</p>
 </header>
 
 <div id="pagina-livro" role="tabpanel" aria-labelledby="aba-livro">
@@ -1001,7 +1023,7 @@
 <section class="historico no-print" id="painel-historico" aria-label="Histórico de plantões">
   <div class="caixa">
     <h2>Histórico de plantões</h2>
-    <p>Plantões deste aparelho/navegador. Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar.</p>
+    <p id="hist-desc-livro">Plantões deste aparelho/navegador. Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar.</p>
     <p class="hist-aviso">Cada plantão fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca" placeholder="Buscar por data, equipe ou nome…" aria-label="Buscar no histórico" autocomplete="off" />
@@ -1014,7 +1036,7 @@
 <section class="historico no-print" id="painel-historico-ptr" aria-label="Histórico de PTR">
   <div class="caixa">
     <h2>Histórico de PTR-BA</h2>
-    <p>Treinamentos deste aparelho/navegador. Ao preencher o PTR, ele entra aqui automaticamente e vai sendo atualizado — não precisa guardar.</p>
+    <p id="hist-desc-ptr">Treinamentos deste aparelho/navegador. Ao preencher o PTR, ele entra aqui automaticamente e vai sendo atualizado — não precisa guardar.</p>
     <p class="hist-aviso">Cada PTR fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca-ptr" placeholder="Buscar por data, equipe, assunto ou nome…" aria-label="Buscar no histórico do PTR" autocomplete="off" />
@@ -1071,6 +1093,40 @@
     <div class="botoes">
       <button type="button" class="btn-acao" id="confirmar-nao">Cancelar</button>
       <button type="button" class="btn-acao forte-perigo" id="confirmar-sim">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-fundo no-print" id="modal-sync" role="dialog" aria-modal="true" aria-labelledby="modal-sync-titulo">
+  <div class="modal modal-sync">
+    <h2 id="modal-sync-titulo">Entrar para sincronizar</h2>
+    <div id="sync-deslogado">
+      <p>Com login, o histórico do Livro e do PTR fica igual no celular e no computador: comece num aparelho (com as fotos) e termine no outro (com as assinaturas). Sem login, continua tudo neste aparelho, como hoje.</p>
+      <form id="sync-form" novalidate>
+        <label>E-mail
+          <input type="email" id="sync-email" autocomplete="email" inputmode="email" />
+        </label>
+        <label>Senha
+          <input type="password" id="sync-senha" autocomplete="current-password" />
+        </label>
+        <p class="sync-erro" id="sync-erro" role="alert" hidden></p>
+        <p class="sync-ok-msg" id="sync-aviso" role="status" hidden></p>
+        <div class="botoes">
+          <button type="button" class="btn-acao" id="sync-cancelar">Cancelar</button>
+          <button type="button" class="btn-acao" id="sync-criar">Criar conta</button>
+          <button type="submit" class="btn-acao forte" id="sync-entrar">Entrar</button>
+        </div>
+      </form>
+    </div>
+    <div id="sync-logado" hidden>
+      <p>Você está conectado como <b id="sync-email-logado"></b>.</p>
+      <p id="sync-estado"></p>
+      <p>Sair não apaga os registros deste aparelho; eles só param de sincronizar.</p>
+      <div class="botoes">
+        <button type="button" class="btn-acao" id="sync-fechar">Fechar</button>
+        <button type="button" class="btn-acao perigo" id="sync-sair">Sair</button>
+        <button type="button" class="btn-acao forte" id="sync-agora">Sincronizar agora</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1399,6 +1455,10 @@
       }
       return false;
     }
+    /* Avisa a sincronização (se houver login) que este registro mudou */
+    window.dispatchEvent(new CustomEvent("registro-salvo", {
+      detail: { tipo: "livro", registro: existente || historico[0] }
+    }));
     return true;
   }
 
@@ -1414,6 +1474,14 @@
   /* Ao abrir a aba Histórico, o Livro já entra atualizado na lista */
   window.addEventListener("mostrar-historico", function () {
     salvarAgora(false);
+    renderHistorico(); renderGuarnicao();
+  });
+  /* Sincronização baixou registros: relê o histórico guardado e redesenha
+     (sem tocar no plantão aberto na tela) */
+  window.addEventListener("sync-recarregar", function (e) {
+    if (!e.detail || e.detail.tipo !== "livro") return;
+    var lido = lerLocal(CHAVE_HIST);
+    if (Array.isArray(lido)) historico = lido;
     renderHistorico(); renderGuarnicao();
   });
   document.addEventListener("visibilitychange", function () { if (document.hidden) salvarAgora(false); });
@@ -1903,6 +1971,10 @@
       if (!gravarLocal(CHAVE_HIST, historico)) {
         historico.shift();
         $("status-salvo").textContent = "Não foi possível duplicar (memória cheia?)";
+      } else {
+        window.dispatchEvent(new CustomEvent("registro-salvo", {
+          detail: { tipo: "livro", registro: copia }
+        }));
       }
       histFiltro = "Todas"; histBusca = ""; $("hist-busca").value = "";
       renderHistorico(); renderGuarnicao();
@@ -1917,11 +1989,16 @@
           if (!gravarLocal(CHAVE_HIST, historico)) {
             historico.splice(hi, 0, removido);
             $("status-salvo").textContent = "Não foi possível excluir (memória cheia?)";
-          } else if (ehAtual) {
-            /* Sem isto, o salvamento automático recriaria o registro excluído */
-            form._histIgnorar = true;
-            delete form._histId;
-            gravarLocal(CHAVE_ATUAL, form);
+          } else {
+            window.dispatchEvent(new CustomEvent("registro-excluido", {
+              detail: { tipo: "livro", id: removido.id }
+            }));
+            if (ehAtual) {
+              /* Sem isto, o salvamento automático recriaria o registro excluído */
+              form._histIgnorar = true;
+              delete form._histId;
+              gravarLocal(CHAVE_ATUAL, form);
+            }
           }
           renderHistorico();
         });
@@ -2385,6 +2462,10 @@
       }
       return false;
     }
+    /* Avisa a sincronização (se houver login) que este registro mudou */
+    window.dispatchEvent(new CustomEvent("registro-salvo", {
+      detail: { tipo: "ptr", registro: existente || histPtr[0] }
+    }));
     return true;
   }
 
@@ -2415,6 +2496,14 @@
   }
   document.addEventListener("visibilitychange", function () { if (document.hidden) salvarPtrAgora(false); });
   window.addEventListener("pagehide", function () { salvarPtrAgora(false); });
+  /* Sincronização baixou registros: relê o histórico guardado e redesenha
+     (sem tocar no PTR aberto na tela) */
+  window.addEventListener("sync-recarregar", function (e) {
+    if (!e.detail || e.detail.tipo !== "ptr") return;
+    var lido = lerLocal(CHAVE_PTR_HIST);
+    if (Array.isArray(lido)) histPtr = lido;
+    renderHistoricoPtr();
+  });
 
   /* ---------- Abas ---------- */
   function trocarAba(aba) {
@@ -2789,6 +2878,10 @@
       if (!gravarLocal(CHAVE_PTR_HIST, histPtr)) {
         histPtr.shift();
         statusPtr("Não foi possível duplicar o PTR (memória cheia?)");
+      } else {
+        window.dispatchEvent(new CustomEvent("registro-salvo", {
+          detail: { tipo: "ptr", registro: copia }
+        }));
       }
       histFiltroPtr = "Todas"; histBuscaPtr = ""; $("hist-busca-ptr").value = "";
       renderHistoricoPtr();
@@ -2803,11 +2896,16 @@
           if (!gravarLocal(CHAVE_PTR_HIST, histPtr)) {
             histPtr.splice(hi, 0, removido);
             statusPtr("Não foi possível excluir o PTR (memória cheia?)");
-          } else if (ehAtualPtr) {
-            /* Sem isto, o salvamento automático recriaria o registro excluído */
-            ptr._histIgnorar = true;
-            delete ptr._histId;
-            gravarLocal(CHAVE_PTR, ptr);
+          } else {
+            window.dispatchEvent(new CustomEvent("registro-excluido", {
+              detail: { tipo: "ptr", id: removido.id }
+            }));
+            if (ehAtualPtr) {
+              /* Sem isto, o salvamento automático recriaria o registro excluído */
+              ptr._histIgnorar = true;
+              delete ptr._histId;
+              gravarLocal(CHAVE_PTR, ptr);
+            }
           }
           renderHistoricoPtr();
         });
@@ -3110,6 +3208,625 @@
   renderTudoPtr();
   /* PTR já preenchido de antes entra no histórico ao abrir a página */
   salvarPtr(false);
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+  /* ================= Sincronização com login (teste) =================
+     Sem login: nada muda — Livro e PTR seguem só neste aparelho.
+     Com login (Supabase): o histórico dos dois sincroniza entre
+     aparelhos. Ao salvar, o registro sobe (upsert); ao entrar e ao
+     abrir o Histórico, os registros descem e se misturam aos locais
+     (vale o mais recente de cada registro); excluir também exclui na
+     conta. Retenção de 30 dias vale na conta também. Sem conexão, o
+     salvamento local continua e o envio fica pendente para depois.
+     A chave abaixo é a publishable (pública): quem protege os dados é
+     o login + as regras da tabela (só usuário autenticado acessa). */
+  var SUPABASE_URL = "https://nlqigwacrfjaaqldcerw.supabase.co";
+  var SUPABASE_CHAVE = "sb_publishable_gIlFaScLmZIMoUhsxj989A_6fYcw5-x";
+  var CHAVE_SESSAO = "sescinc.sync.sessao.v1";
+  var CHAVE_PENDENTES = "sescinc.sync.pendentes.v1";
+  var CHAVES_HIST = {
+    livro: "livroSescincSbps.historico.v1",
+    ptr: "ptrSescincSbps.historico.v1"
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function lerLocal(chave) {
+    try { var v = localStorage.getItem(chave); return v ? JSON.parse(v) : null; }
+    catch (e) { return null; }
+  }
+  function gravarLocal(chave, valor) {
+    try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
+    catch (e) { return false; }
+  }
+  function historicoLocal(tipo) {
+    var lido = lerLocal(CHAVES_HIST[tipo]);
+    return Array.isArray(lido)
+      ? lido.filter(function (h) { return h && h.id && h.form && typeof h.form === "object"; })
+      : [];
+  }
+
+  /* ---------- Sessão e pendências ---------- */
+  var sessao = lerLocal(CHAVE_SESSAO);
+  if (!sessao || !sessao.access_token || !sessao.user) sessao = null;
+  var pendentes = lerLocal(CHAVE_PENDENTES);
+  if (!pendentes || typeof pendentes !== "object") pendentes = {};
+  if (!pendentes.salvar) pendentes.salvar = { livro: {}, ptr: {} };
+  if (!Array.isArray(pendentes.excluir)) pendentes.excluir = [];
+  function gravarPendentes() { gravarLocal(CHAVE_PENDENTES, pendentes); }
+  function gravarSessao() {
+    if (sessao) gravarLocal(CHAVE_SESSAO, sessao);
+    else { try { localStorage.removeItem(CHAVE_SESSAO); } catch (e) {} }
+  }
+
+  /* ---------- Estado/status na tela ---------- */
+  var estadoSync = sessao ? "salvando" : "deslogado"; /* deslogado|salvando|ok|sem-conexao|erro */
+  var ultimaSync = null;
+  var descLivroOriginal = $("hist-desc-livro").textContent;
+  var descPtrOriginal = $("hist-desc-ptr").textContent;
+
+  function horaAgora() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function textoStatus() {
+    if (!sessao) return "Sem login: os registros ficam só neste aparelho. Toque em Entrar para sincronizar entre celular e computador.";
+    if (estadoSync === "salvando") return "Salvando na conta…";
+    if (estadoSync === "sem-conexao") return "Sem conexão — salvo neste aparelho; sincroniza quando a internet voltar.";
+    if (estadoSync === "erro") return "Não foi possível sincronizar agora — salvo neste aparelho; tente de novo pelo botão da conta.";
+    return "Sincronizado ✓" + (ultimaSync ? " às " + ultimaSync : "") +
+      " — histórico do Livro e do PTR igual no celular e no computador.";
+  }
+  function atualizarUI() {
+    var btn = $("btn-sync");
+    if (sessao) {
+      var nome = String(sessao.user.email || "conta").split("@")[0];
+      btn.textContent = nome.length > 16 ? nome.slice(0, 16) + "…" : nome;
+      btn.title = sessao.user.email || "";
+    } else {
+      btn.textContent = "Entrar";
+      btn.title = "";
+    }
+    var st = $("sync-status");
+    st.textContent = textoStatus();
+    st.className = "dica" + (!sessao ? "" :
+      estadoSync === "ok" ? " sync-ok" :
+      estadoSync === "salvando" ? " sync-salvando" : " sync-erro");
+    $("hist-desc-livro").textContent = sessao
+      ? "Plantões sincronizados com a sua conta (celular e computador). Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar."
+      : descLivroOriginal;
+    $("hist-desc-ptr").textContent = sessao
+      ? "Treinamentos sincronizados com a sua conta (celular e computador). Ao preencher o PTR, ele entra aqui automaticamente e vai sendo atualizado — não precisa guardar."
+      : descPtrOriginal;
+    $("sync-deslogado").hidden = !!sessao;
+    $("sync-logado").hidden = !sessao;
+    if (sessao) {
+      $("sync-email-logado").textContent = sessao.user.email || "";
+      $("sync-estado").textContent = textoStatus();
+    }
+  }
+  function definirEstado(estado) {
+    estadoSync = estado;
+    if (estado === "ok") ultimaSync = horaAgora();
+    atualizarUI();
+  }
+
+  /* ---------- Chamadas ao Supabase (Auth + tabela registros) ---------- */
+  function erroRede(e) { return e && e.semConexao; }
+  function chamar(caminho, opcoes) {
+    opcoes = opcoes || {};
+    var cab = {
+      "apikey": SUPABASE_CHAVE,
+      "Authorization": "Bearer " + (opcoes.token || SUPABASE_CHAVE)
+    };
+    if (opcoes.corpo !== undefined) cab["Content-Type"] = "application/json";
+    if (opcoes.prefer) cab["Prefer"] = opcoes.prefer;
+    return fetch(SUPABASE_URL + caminho, {
+      method: opcoes.metodo || "GET",
+      headers: cab,
+      body: opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined
+    }).then(function (resp) {
+      return resp.text().then(function (txt) {
+        var dados = null;
+        try { dados = txt ? JSON.parse(txt) : null; } catch (e) { dados = null; }
+        if (!resp.ok) {
+          var erro = new Error("http " + resp.status);
+          erro.status = resp.status;
+          erro.dados = dados;
+          throw erro;
+        }
+        return dados;
+      });
+    }, function () {
+      var erro = new Error("sem conexão");
+      erro.semConexao = true;
+      throw erro;
+    });
+  }
+
+  /* Token válido: renova com o refresh_token quando está vencendo.
+     Falha de rede mantém a sessão; sessão recusada (400/401) desloga. */
+  var renovando = null;
+  function tokenValido() {
+    if (!sessao) return Promise.reject(new Error("sem login"));
+    if (sessao.expires_at && sessao.expires_at * 1000 > Date.now() + 60000) {
+      return Promise.resolve(sessao.access_token);
+    }
+    if (!sessao.refresh_token) return Promise.resolve(sessao.access_token);
+    if (renovando) return renovando;
+    renovando = chamar("/auth/v1/token?grant_type=refresh_token", {
+      metodo: "POST", corpo: { refresh_token: sessao.refresh_token }
+    }).then(function (dados) {
+      guardarSessao(dados);
+      renovando = null;
+      return sessao.access_token;
+    }, function (erro) {
+      renovando = null;
+      if (!erroRede(erro) && (erro.status === 400 || erro.status === 401)) {
+        sessao = null; gravarSessao(); definirEstado("deslogado");
+      }
+      throw erro;
+    });
+    return renovando;
+  }
+  function guardarSessao(dados) {
+    sessao = {
+      access_token: dados.access_token,
+      refresh_token: dados.refresh_token,
+      expires_at: dados.expires_at ||
+        Math.floor(Date.now() / 1000) + (dados.expires_in || 3600),
+      user: dados.user ? { id: dados.user.id, email: dados.user.email } : (sessao && sessao.user)
+    };
+    gravarSessao();
+  }
+  function api(caminho, opcoes) {
+    return tokenValido().then(function (token) {
+      opcoes = opcoes || {};
+      opcoes.token = token;
+      return chamar(caminho, opcoes);
+    });
+  }
+
+  /* ---------- Registro local <-> linha da tabela ---------- */
+  /* UUID estável derivado de tipo+id local: o mesmo registro tem o
+     mesmo UUID em qualquer aparelho (upsert sem duplicar). */
+  function hash32(txt, semente) {
+    var h1 = 0xdeadbeef ^ semente, h2 = 0x41c6ce57 ^ semente;
+    for (var i = 0; i < txt.length; i++) {
+      var c = txt.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761);
+      h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+  }
+  function uuidDe(tipo, id) {
+    var hex = hash32(tipo + ":" + id, 1) + hash32(tipo + ":" + id, 2);
+    return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-4" + hex.slice(13, 16) +
+      "-a" + hex.slice(17, 20) + "-" + hex.slice(20, 32);
+  }
+  function linhaDe(tipo, reg) {
+    var f = reg.form || {};
+    var equipe = String(f.equipeLivre || "").trim() || f.equipe || null;
+    var data = /^\d{4}-\d{2}-\d{2}$/.test(f.data || "") ? f.data : null;
+    return {
+      id: uuidDe(tipo, reg.id),
+      tipo: tipo,
+      equipe: equipe,
+      data: data,
+      dados: { id: reg.id, atualizadoEm: reg.atualizadoEm || 0, form: f },
+      criado_por: sessao && sessao.user ? sessao.user.id : null,
+      atualizado_em: new Date(reg.atualizadoEm || Date.now()).toISOString()
+    };
+  }
+  /* Mesma regra dos 30 dias do histórico local */
+  function registroRecente(h) {
+    var agora = new Date();
+    var hojeMs = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+    var referencia = null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((h.form && h.form.data) || "");
+    if (m) referencia = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+    [Number(h.id) / 1000, Number(h.atualizadoEm)].forEach(function (ms) {
+      if (!isFinite(ms) || ms <= 1577836800000 || ms >= agora.getTime() + 86400000) return;
+      var d = new Date(ms);
+      var diaMs = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      if (referencia === null || diaMs > referencia) referencia = diaMs;
+    });
+    if (referencia === null) return true;
+    return Math.round((hojeMs - referencia) / 86400000) <= 30;
+  }
+
+  /* ---------- Enviar / excluir / baixar ---------- */
+  var ultimoEnviado = {}; /* tipo:id -> assinatura do conteúdo já enviado */
+  function assinatura(tipo, reg) {
+    var txt = JSON.stringify(reg.form);
+    return txt.length + ":" + hash32(txt, 7);
+  }
+  function enviarRegistros(tipo, registros) {
+    var linhas = registros.map(function (reg) { return linhaDe(tipo, reg); });
+    var cadeia = Promise.resolve();
+    for (var i = 0; i < linhas.length; i += 5) {
+      (function (lote) {
+        cadeia = cadeia.then(function () {
+          return api("/rest/v1/registros?on_conflict=id", {
+            metodo: "POST", corpo: lote,
+            prefer: "resolution=merge-duplicates,return=minimal"
+          });
+        });
+      })(linhas.slice(i, i + 5));
+    }
+    return cadeia.then(function () {
+      registros.forEach(function (reg) {
+        ultimoEnviado[tipo + ":" + reg.id] = assinatura(tipo, reg);
+      });
+    });
+  }
+  function excluirRemotos(lista) {
+    /* lista: [{tipo, id}] — apaga pelos UUIDs, em lotes */
+    var uuids = lista.map(function (x) { return uuidDe(x.tipo, x.id); });
+    var cadeia = Promise.resolve();
+    for (var i = 0; i < uuids.length; i += 50) {
+      (function (lote) {
+        cadeia = cadeia.then(function () {
+          return api("/rest/v1/registros?id=in.(" + lote.join(",") + ")", {
+            metodo: "DELETE", prefer: "return=minimal"
+          });
+        });
+      })(uuids.slice(i, i + 50));
+    }
+    return cadeia;
+  }
+  function baixar() {
+    return api("/rest/v1/registros?select=tipo,dados,atualizado_em" +
+      "&order=atualizado_em.desc&limit=1000");
+  }
+
+  /* Mistura o que desceu com o histórico local: por registro, vale o
+     mais recente; exclusão pendente não ressuscita; registro com mais
+     de 30 dias sai daqui e da conta. Devolve os históricos locais. */
+  function mesclar(linhas, excluidosNoInicio) {
+    var excluidosPendentes = {};
+    /* Inclui as exclusões do início desta sincronização: elas já foram
+       enviadas, mas se outro aparelho reenviar o registro nesse meio
+       tempo, ele não pode ressuscitar aqui. */
+    pendentes.excluir.concat(excluidosNoInicio || []).forEach(function (x) {
+      excluidosPendentes[x.tipo + ":" + x.id] = true;
+    });
+    var apagarDaConta = [];
+    var resultado = {};
+    ["livro", "ptr"].forEach(function (tipo) {
+      var locais = historicoLocal(tipo);
+      var porId = {};
+      locais.forEach(function (h) { porId[h.id] = h; });
+      (linhas || []).forEach(function (linha) {
+        if (!linha || linha.tipo !== tipo || !linha.dados) return;
+        var reg = linha.dados;
+        if (!reg.id || !reg.form || typeof reg.form !== "object") return;
+        if (excluidosPendentes[tipo + ":" + reg.id]) return;
+        if (!registroRecente(reg)) {
+          apagarDaConta.push({ tipo: tipo, id: reg.id });
+          delete porId[reg.id];
+          return;
+        }
+        var local = porId[reg.id];
+        if (!local || (reg.atualizadoEm || 0) > (local.atualizadoEm || 0)) {
+          porId[reg.id] = { id: reg.id, atualizadoEm: reg.atualizadoEm || 0, form: reg.form };
+        }
+      });
+      var lista = Object.keys(porId).map(function (k) { return porId[k]; })
+        .filter(function (h) {
+          if (registroRecente(h)) return true;
+          apagarDaConta.push({ tipo: tipo, id: h.id });
+          return false;
+        })
+        .sort(function (a, b) { return (b.atualizadoEm || 0) - (a.atualizadoEm || 0); });
+      gravarLocal(CHAVES_HIST[tipo], lista);
+      resultado[tipo] = lista;
+      window.dispatchEvent(new CustomEvent("sync-recarregar", { detail: { tipo: tipo } }));
+    });
+    return { historicos: resultado, apagarDaConta: apagarDaConta };
+  }
+
+  /* ---------- Fluxos de sincronização ---------- */
+  var sincronizando = false;
+  var repetirDepois = false;
+  function temPendentes() {
+    return pendentes.excluir.length > 0 ||
+      Object.keys(pendentes.salvar.livro).length > 0 ||
+      Object.keys(pendentes.salvar.ptr).length > 0;
+  }
+  function processarExclusoes() {
+    if (!pendentes.excluir.length) return Promise.resolve();
+    var lista = pendentes.excluir.slice();
+    return excluirRemotos(lista).then(function () {
+      pendentes.excluir = pendentes.excluir.filter(function (x) {
+        return lista.indexOf(x) === -1;
+      });
+      gravarPendentes();
+    });
+  }
+  function processarPendentes() {
+    var cadeia = processarExclusoes();
+    ["livro", "ptr"].forEach(function (tipo) {
+      cadeia = cadeia.then(function () {
+        var ids = Object.keys(pendentes.salvar[tipo]);
+        if (!ids.length) return null;
+        var locais = historicoLocal(tipo);
+        var enviar = [];
+        ids.forEach(function (id) {
+          var reg = locais.filter(function (h) { return String(h.id) === id; })[0];
+          if (!reg) { delete pendentes.salvar[tipo][id]; return; }
+          if (ultimoEnviado[tipo + ":" + reg.id] === assinatura(tipo, reg)) {
+            delete pendentes.salvar[tipo][id]; return;
+          }
+          enviar.push(reg);
+        });
+        gravarPendentes();
+        if (!enviar.length) return null;
+        return enviarRegistros(tipo, enviar).then(function () {
+          enviar.forEach(function (reg) { delete pendentes.salvar[tipo][reg.id]; });
+          gravarPendentes();
+        });
+      });
+    });
+    return cadeia;
+  }
+
+  /* Completa: exclui pendentes, baixa e mistura, sobe tudo o que está
+     aqui (o que já subiu igual é pulado) e apaga da conta o que passou
+     de 30 dias. Usada ao entrar, ao abrir já logado e no botão manual. */
+  function sincronizarCompleto() {
+    if (!sessao) return Promise.resolve();
+    if (sincronizando) { repetirDepois = true; return Promise.resolve(); }
+    sincronizando = true;
+    definirEstado("salvando");
+    var excluidosNoInicio = pendentes.excluir.slice();
+    return processarExclusoes()
+      .then(baixar)
+      .then(function (linhas) {
+        var mistura = mesclar(linhas, excluidosNoInicio);
+        var cadeia = Promise.resolve();
+        ["livro", "ptr"].forEach(function (tipo) {
+          cadeia = cadeia.then(function () {
+            var enviar = mistura.historicos[tipo].filter(function (reg) {
+              return ultimoEnviado[tipo + ":" + reg.id] !== assinatura(tipo, reg);
+            });
+            return enviar.length ? enviarRegistros(tipo, enviar) : null;
+          });
+        });
+        return cadeia.then(function () {
+          pendentes.salvar = { livro: {}, ptr: {} };
+          gravarPendentes();
+          return mistura.apagarDaConta.length
+            ? excluirRemotos(mistura.apagarDaConta) : null;
+        });
+      })
+      .then(function () { definirEstado("ok"); })
+      .catch(function (erro) {
+        definirEstado(erroRede(erro) ? "sem-conexao" : "erro");
+      })
+      .then(function () {
+        sincronizando = false;
+        if (repetirDepois) { repetirDepois = false; return sincronizarCompleto(); }
+      });
+  }
+
+  /* Leve: baixa e mistura + envia o que estiver pendente.
+     Usada ao abrir o Histórico. */
+  function sincronizarLeve() {
+    if (!sessao) return Promise.resolve();
+    if (sincronizando) { repetirDepois = true; return Promise.resolve(); }
+    sincronizando = true;
+    definirEstado("salvando");
+    var excluidosNoInicio = pendentes.excluir.slice();
+    return processarExclusoes()
+      .then(baixar)
+      .then(function (linhas) {
+        var mistura = mesclar(linhas, excluidosNoInicio);
+        return processarPendentes().then(function () {
+          return mistura.apagarDaConta.length
+            ? excluirRemotos(mistura.apagarDaConta) : null;
+        });
+      })
+      .then(function () { definirEstado("ok"); })
+      .catch(function (erro) {
+        definirEstado(erroRede(erro) ? "sem-conexao" : "erro");
+      })
+      .then(function () {
+        sincronizando = false;
+        if (repetirDepois) { repetirDepois = false; return sincronizarCompleto(); }
+      });
+  }
+
+  /* Ao salvar: marca pendente e envia com uma pequena espera, para não
+     subir o registro a cada tecla digitada. */
+  var timerEnvio = null;
+  function agendarEnvio() {
+    if (!sessao) return;
+    definirEstado("salvando");
+    clearTimeout(timerEnvio);
+    timerEnvio = setTimeout(function () {
+      if (!sessao || sincronizando) { if (sessao) agendarEnvio(); return; }
+      sincronizando = true;
+      processarPendentes()
+        .then(function () { definirEstado(temPendentes() ? "erro" : "ok"); })
+        .catch(function (erro) {
+          definirEstado(erroRede(erro) ? "sem-conexao" : "erro");
+        })
+        .then(function () {
+          sincronizando = false;
+          if (repetirDepois) { repetirDepois = false; sincronizarCompleto(); }
+        });
+    }, 2000);
+  }
+
+  window.addEventListener("registro-salvo", function (e) {
+    if (!e.detail || !e.detail.registro) return;
+    pendentes.salvar[e.detail.tipo][e.detail.registro.id] = true;
+    gravarPendentes();
+    agendarEnvio();
+  });
+  window.addEventListener("registro-excluido", function (e) {
+    if (!e.detail) return;
+    delete pendentes.salvar[e.detail.tipo][e.detail.id];
+    pendentes.excluir.push({ tipo: e.detail.tipo, id: e.detail.id });
+    gravarPendentes();
+    agendarEnvio();
+  });
+  window.addEventListener("mostrar-historico", function () { sincronizarLeve(); });
+  window.addEventListener("online", function () { sincronizarCompleto(); });
+  window.addEventListener("offline", function () {
+    if (sessao) definirEstado("sem-conexao");
+  });
+
+  /* ---------- Entrar / criar conta / sair ---------- */
+  function mensagemErro(erro, criando) {
+    if (erroRede(erro)) return "Sem conexão. Verifique a internet e tente de novo.";
+    var d = erro.dados || {};
+    var codigo = d.error_code || d.code || "";
+    var msg = String(d.msg || d.message || d.error_description || "");
+    if (codigo === "invalid_credentials" || /invalid login credentials/i.test(msg)) {
+      return "E-mail ou senha incorretos. Confira e tente de novo.";
+    }
+    if (codigo === "email_not_confirmed" || /email not confirmed/i.test(msg)) {
+      return "Falta confirmar o e-mail: abra o link que chegou na sua caixa de entrada e depois entre aqui.";
+    }
+    if (codigo === "user_already_exists" || /already registered/i.test(msg)) {
+      return "Já existe conta com esse e-mail. Use Entrar (com a senha dela).";
+    }
+    if (codigo === "weak_password" || /password/i.test(msg)) {
+      return "Senha fraca ou curta demais: use pelo menos 6 caracteres.";
+    }
+    if (/rate limit/i.test(msg) || codigo === "over_email_send_rate_limit") {
+      return "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.";
+    }
+    if (codigo === "validation_failed" || /invalid email|unable to validate/i.test(msg)) {
+      return "Confira o e-mail digitado.";
+    }
+    return criando
+      ? "Não foi possível criar a conta agora. Tente de novo."
+      : "Não foi possível entrar agora. Tente de novo.";
+  }
+  function mostrarErro(txt) {
+    $("sync-aviso").hidden = true;
+    var el = $("sync-erro");
+    el.textContent = txt;
+    el.hidden = !txt;
+  }
+  function mostrarAviso(txt) {
+    $("sync-erro").hidden = true;
+    var el = $("sync-aviso");
+    el.textContent = txt;
+    el.hidden = !txt;
+  }
+  function ocupado(sim) {
+    ["sync-entrar", "sync-criar", "sync-cancelar"].forEach(function (id) {
+      $(id).disabled = sim;
+    });
+    $("sync-entrar").textContent = sim ? "Entrando…" : "Entrar";
+  }
+  function lerCredenciais() {
+    var email = $("sync-email").value.trim();
+    var senha = $("sync-senha").value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      mostrarErro("Digite um e-mail válido.");
+      $("sync-email").focus();
+      return null;
+    }
+    if (!senha || senha.length < 6) {
+      mostrarErro("A senha precisa ter pelo menos 6 caracteres.");
+      $("sync-senha").focus();
+      return null;
+    }
+    return { email: email, password: senha };
+  }
+  function depoisDeEntrar() {
+    $("sync-senha").value = "";
+    mostrarErro("");
+    atualizarUI();
+    fecharModal();
+    sincronizarCompleto();
+  }
+  function entrar() {
+    var cred = lerCredenciais();
+    if (!cred) return;
+    mostrarErro("");
+    ocupado(true);
+    chamar("/auth/v1/token?grant_type=password", { metodo: "POST", corpo: cred })
+      .then(function (dados) { guardarSessao(dados); depoisDeEntrar(); })
+      .catch(function (erro) { mostrarErro(mensagemErro(erro, false)); })
+      .then(function () { ocupado(false); });
+  }
+  function criarConta() {
+    var cred = lerCredenciais();
+    if (!cred) return;
+    mostrarErro("");
+    ocupado(true);
+    chamar("/auth/v1/signup", { metodo: "POST", corpo: cred })
+      .then(function (dados) {
+        if (dados && dados.access_token) {
+          guardarSessao(dados);
+          depoisDeEntrar();
+        } else if (dados && dados.user && Array.isArray(dados.user.identities) &&
+                   dados.user.identities.length === 0) {
+          mostrarErro("Já existe conta com esse e-mail. Use Entrar (com a senha dela).");
+        } else {
+          $("sync-senha").value = "";
+          mostrarAviso("Conta criada! Abra o e-mail que chegou para " + cred.email +
+            ", confirme pelo link e depois volte aqui e toque em Entrar.");
+        }
+      })
+      .catch(function (erro) { mostrarErro(mensagemErro(erro, true)); })
+      .then(function () { ocupado(false); });
+  }
+  function sair() {
+    var token = sessao && sessao.access_token;
+    sessao = null;
+    gravarSessao();
+    clearTimeout(timerEnvio);
+    definirEstado("deslogado");
+    fecharModal();
+    if (token) {
+      chamar("/auth/v1/logout", { metodo: "POST", token: token }).catch(function () {});
+    }
+  }
+
+  /* ---------- Modal ---------- */
+  function abrirModal() {
+    mostrarErro("");
+    $("sync-aviso").hidden = true;
+    atualizarUI();
+    $("modal-sync").classList.add("aberto");
+    if (!sessao) setTimeout(function () { $("sync-email").focus(); }, 50);
+  }
+  function fecharModal() { $("modal-sync").classList.remove("aberto"); }
+  $("btn-sync").addEventListener("click", abrirModal);
+  $("sync-cancelar").addEventListener("click", fecharModal);
+  $("sync-fechar").addEventListener("click", fecharModal);
+  $("sync-criar").addEventListener("click", criarConta);
+  $("sync-sair").addEventListener("click", sair);
+  $("sync-agora").addEventListener("click", function () {
+    fecharModal();
+    sincronizarCompleto();
+  });
+  $("sync-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    entrar();
+  });
+  $("modal-sync").addEventListener("click", function (e) {
+    if (e.target === $("modal-sync")) fecharModal();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") fecharModal();
+  });
+
+  /* ---------- Início ---------- */
+  atualizarUI();
+  if (sessao) sincronizarCompleto();
 })();
 </script>
 </body>

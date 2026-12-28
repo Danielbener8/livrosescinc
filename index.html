@@ -23,21 +23,34 @@
   .toolbar {
     position: sticky; top: 0; z-index: 40;
     background: #1d2c63; color: #fff;
-    padding: 10px 12px;
+    padding: 10px 16px 9px;
     box-shadow: 0 2px 10px rgba(0,0,0,.25);
   }
-  .toolbar .linha { max-width: 860px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .toolbar .titulo { font-weight: bold; font-size: 15px; margin-right: auto; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
-  .btn { max-width: 100%; overflow-wrap: anywhere; }
-  .toolbar .titulo small { display: block; font-weight: normal; font-size: 12px; color: #c6d2f5; }
+  /* Barra organizada em faixas alinhadas: título/status à esquerda e
+     ações em uma linha à direita; abas logo abaixo; ajuda e status de
+     sincronização lado a lado na mesma faixa. */
+  .toolbar .linha, .toolbar .abas, .toolbar-ajuda {
+    max-width: 1040px; margin-left: auto; margin-right: auto;
+  }
+  .toolbar .linha { display: flex; flex-wrap: nowrap; gap: 18px; align-items: center; }
+  .toolbar .titulo { flex: 1 1 auto; min-width: 0; font-weight: bold; font-size: 16px; line-height: 1.2; }
+  .toolbar .titulo small { display: block; margin-top: 2px; font-weight: normal; font-size: 12px; line-height: 1.3; color: #c6d2f5; }
+  .toolbar .acoes { display: flex; flex: 0 0 auto; flex-wrap: nowrap; gap: 8px; align-items: center; margin-left: auto; }
   .btn {
-    min-height: 44px; padding: 8px 14px; border-radius: 8px;
+    min-height: 42px; padding: 8px 13px; border-radius: 8px;
     border: 2px solid rgba(255,255,255,.55); background: transparent; color: #fff;
     font-size: 14px; font-weight: bold;
   }
+  .toolbar .btn { flex: 0 0 auto; white-space: nowrap; }
+  #btn-sync { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
   .btn:active { background: rgba(255,255,255,.18); }
   .btn.destaque { background: #ffe600; border-color: #ffe600; color: #111; }
-  .dica { max-width: 860px; margin: 8px auto 0; font-size: 12.5px; color: #c6d2f5; }
+  .toolbar-ajuda {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 4px 28px; margin-top: 7px;
+  }
+  .dica { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.35; color: #c6d2f5; }
+  .toolbar #sync-status { flex: 0 1 380px; margin: 0; text-align: right; }
 
   /* ---------- Histórico (não imprime) ---------- */
   .historico { max-width: 860px; margin: 12px auto 0; padding: 0 12px; }
@@ -375,7 +388,6 @@
     .cabecalho .medalha { width: 68px; height: 68px; }
     .cabecalho .socicam { height: 42px; }
     .ass-campos { grid-template-columns: minmax(0,1fr); }
-    .toolbar .titulo { flex-basis: 100%; }
   }
 
   /* ---------- Impressão / PDF (A4) ----------
@@ -572,27 +584,63 @@
     .rodape br { display: none; }
   }
 
-  /* ---------- Abas Livro / PTR ---------- */
-  .abas { max-width: 860px; margin: 10px auto 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  /* ---------- Abas Livro / PTR / Histórico: uma linha só ---------- */
+  .abas { margin-top: 9px; display: flex; gap: 8px; flex-wrap: nowrap; align-items: stretch; }
   .aba {
-    flex: 1 1 160px; min-height: 48px; padding: 10px 14px; border-radius: 9px;
+    flex: 1 1 0; min-width: 0; min-height: 46px; padding: 9px 12px; border-radius: 9px;
     border: 2px solid rgba(255,255,255,.55); background: transparent; color: #fff;
-    font-size: 15px; font-weight: bold;
+    font-size: 15px; font-weight: bold; white-space: nowrap;
   }
+  #aba-livro { flex-grow: 1.35; }
   .aba[aria-selected="true"] { background: #ffe600; border-color: #ffe600; color: #111; }
-  /* Histórico: aba pequena e discreta no topo, ao lado de Livro/PTR */
-  .aba.aba-pequena {
-    flex: 0 0 auto; align-self: center; min-height: 38px;
-    padding: 6px 12px; border-width: 1.5px; border-radius: 999px;
-    font-size: 13px; font-weight: normal; color: #c6d2f5;
+  /* Histórico: mais estreita que Livro/PTR, mas na mesma linha e altura */
+  .aba.aba-pequena { flex: 0 0 124px; font-size: 14px; }
+  .aba.aba-pequena[aria-selected="true"] { color: #111; }
+
+  /* ---------- Barra no tablet/celular: nada um embaixo do outro ----------
+     Título à esquerda e conta à direita na mesma linha; Novo/PDF/Imprimir
+     em três colunas iguais logo abaixo; abas em uma linha; ajuda e status
+     compactos embaixo das abas. */
+  @media screen and (max-width: 900px) {
+    .toolbar { padding: 9px 12px; }
+    .toolbar .linha {
+      display: grid; gap: 8px; align-items: center;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-areas: "titulo titulo conta" "novo pdf imprimir";
+    }
+    .toolbar .acoes { display: contents; }
+    .toolbar .titulo { grid-area: titulo; font-size: 15px; }
+    #btn-novo { grid-area: novo; }
+    #btn-pdf { grid-area: pdf; }
+    #btn-imprimir { grid-area: imprimir; }
+    #btn-novo, #btn-pdf, #btn-imprimir { width: 100%; min-width: 0; }
+    #btn-sync { grid-area: conta; justify-self: end; max-width: 170px; }
+    /* Na aba Histórico as três ações somem: sem faixa vazia embaixo */
+    .toolbar .linha:has(#btn-novo[style*="none"]) {
+      grid-template-areas: "titulo titulo conta";
+    }
+    .abas { margin-top: 8px; }
+    .toolbar-ajuda { flex-direction: column; gap: 2px; margin-top: 7px; }
+    .dica { font-size: 12px; }
+    .toolbar #sync-status { flex: none; text-align: left; }
   }
-  .aba.aba-pequena[aria-selected="true"] { color: #111; font-weight: bold; }
-  @media screen and (max-width: 640px) {
-    .abas { flex-wrap: nowrap; }
-    .aba { flex-basis: 0; padding: 10px 8px; font-size: 14px; }
-    #aba-livro { flex-grow: 1.7; }
-    #aba-ptr { flex-grow: 1; }
-    .aba.aba-pequena { padding: 6px 10px; font-size: 12.5px; }
+  @media screen and (max-width: 430px) {
+    .toolbar { padding: 8px 10px; }
+    .toolbar .linha { gap: 7px; }
+    .toolbar .titulo { font-size: 14.5px; }
+    .toolbar .titulo small { font-size: 11.5px; }
+    .toolbar .btn { min-height: 42px; padding: 7px 4px; font-size: 13px; }
+    #btn-sync { max-width: 118px; padding: 7px 9px; font-size: 12.5px; }
+    .abas { gap: 7px; }
+    .aba { min-height: 44px; padding: 8px 5px; font-size: 13.5px; }
+    .aba.aba-pequena { flex-basis: 88px; font-size: 12.5px; }
+    .dica { font-size: 11.5px; line-height: 1.3; }
+  }
+  @media screen and (max-width: 340px) {
+    .toolbar .btn { font-size: 12px; }
+    #btn-sync { max-width: 104px; font-size: 12px; }
+    .aba { font-size: 12.5px; }
+    .aba.aba-pequena { flex-basis: 78px; font-size: 12px; }
   }
   #pagina-livro[hidden], #pagina-ptr[hidden], #pagina-historico[hidden] { display: none !important; }
 
@@ -855,7 +903,7 @@
     </div>
     <div class="entrar-corpo">
       <h1 id="entrar-titulo">Livro de Serviço SESCINC – SBPS</h1>
-      <p class="entrar-sub">Entre para fazer o <b>Livro de Serviço</b> e o <b>PTR-BA</b>. Com o mesmo login, o histórico fica igual no celular e no computador: comece num aparelho, com as fotos, e termine no outro, com as assinaturas.</p>
+      <p class="entrar-sub">Entre para fazer o <b>Livro de Serviço</b> e o <b>PTR-BA</b>. Toda alteração salva automaticamente no histórico e sincroniza com a sua conta: comece no celular, com as fotos, saia e entre com a mesma conta no computador — o registro estará no histórico para continuar, assinar e salvar em PDF.</p>
       <p class="entrar-offline" id="entrar-offline" role="alert" hidden><b>Sem internet.</b> É preciso conexão para entrar. Conecte-se e tente de novo — depois de entrar uma vez, o aparelho lembra do login.</p>
       <form id="entrar-form" novalidate>
         <label>E-mail
@@ -880,18 +928,22 @@
     <div class="titulo">Livro de Serviço SESCINC – SBPS
       <small id="status-salvo">Ao preencher, salva automaticamente e já fica no histórico (30 dias)</small>
     </div>
-    <button type="button" class="btn" id="btn-novo">Novo plantão</button>
-    <button type="button" class="btn destaque" id="btn-pdf">Salvar em PDF</button>
-    <button type="button" class="btn" id="btn-imprimir">Imprimir</button>
-    <button type="button" class="btn" id="btn-sync">Entrar</button>
+    <div class="acoes">
+      <button type="button" class="btn" id="btn-novo">Novo plantão</button>
+      <button type="button" class="btn destaque" id="btn-pdf">Salvar em PDF</button>
+      <button type="button" class="btn" id="btn-imprimir">Imprimir</button>
+      <button type="button" class="btn" id="btn-sync">Entrar</button>
+    </div>
   </div>
   <nav class="abas" role="tablist" aria-label="Páginas do app">
     <button type="button" class="aba" id="aba-livro" role="tab" aria-selected="true" aria-controls="pagina-livro">Livro de Serviço</button>
     <button type="button" class="aba" id="aba-ptr" role="tab" aria-selected="false" aria-controls="pagina-ptr">PTR-BA</button>
     <button type="button" class="aba aba-pequena" id="aba-historico" role="tab" aria-selected="false" aria-controls="pagina-historico">Histórico</button>
   </nav>
-  <p class="dica">“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4).</p>
-  <p class="dica" id="sync-status" role="status">Sincronizando com a sua conta…</p>
+  <div class="toolbar-ajuda">
+    <p class="dica">“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4). Toda alteração já salva no histórico e sincroniza automaticamente com a sua conta.</p>
+    <p class="dica" id="sync-status" role="status">Sincronizando com a sua conta…</p>
+  </div>
 </header>
 
 <div id="pagina-livro" role="tabpanel" aria-labelledby="aba-livro">
@@ -1204,9 +1256,9 @@
 
 <div class="modal-fundo no-print" id="modal-sync" role="dialog" aria-modal="true" aria-labelledby="modal-sync-titulo">
   <div class="modal modal-sync">
-    <h2 id="modal-sync-titulo">Entrar para sincronizar</h2>
+    <h2 id="modal-sync-titulo">Conta e sincronização</h2>
     <div id="sync-deslogado">
-      <p>Entre para fazer o Livro e o PTR: o histórico fica igual no celular e no computador — comece num aparelho (com as fotos) e termine no outro (com as assinaturas).</p>
+      <p>Entre para fazer o Livro e o PTR. Toda alteração salva no histórico e sincroniza automaticamente; ao entrar em outro aparelho com a mesma conta, o registro estará lá para continuar até salvar em PDF.</p>
       <form id="sync-form" novalidate>
         <label>E-mail
           <input type="email" id="sync-email" autocomplete="email" inputmode="email" />
@@ -1226,11 +1278,11 @@
     <div id="sync-logado" hidden>
       <p>Você está conectado como <b id="sync-email-logado"></b>.</p>
       <p id="sync-estado"></p>
+      <p>A sincronização é automática: toda alteração salva já no histórico e sobe para a sua conta em segundos. Ao entrar em outro aparelho com a mesma conta, o histórico baixa sozinho e o registro em andamento está lá para continuar até salvar em PDF.</p>
       <p>Ao sair, volta para a tela de entrar. Os registros continuam guardados na conta e neste aparelho.</p>
       <div class="botoes">
         <button type="button" class="btn-acao" id="sync-fechar">Fechar</button>
         <button type="button" class="btn-acao perigo" id="sync-sair">Sair</button>
-        <button type="button" class="btn-acao forte" id="sync-agora">Sincronizar agora</button>
       </div>
     </div>
   </div>
@@ -1536,7 +1588,14 @@
     if (!form._histId) form._histId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
     var copia = JSON.parse(JSON.stringify(form));
     delete copia._histModelo; delete copia._histIgnorar;
-    if (existente && JSON.stringify(existente.form) === JSON.stringify(copia)) return true;
+    if (existente && JSON.stringify(existente.form) === JSON.stringify(copia)) {
+      /* Mesmo sem mudança, avisa: se este registro ainda não subiu
+         (ex.: foi criado antes da sincronização automática), ele sobe agora. */
+      window.dispatchEvent(new CustomEvent("registro-alterado", {
+        detail: { tipo: "livro", registro: existente }
+      }));
+      return true;
+    }
     var indice = existente ? historico.indexOf(existente) : -1;
     var formAnterior = existente ? existente.form : null;
     var atualizadoAnterior = existente ? existente.atualizadoEm : undefined;
@@ -1560,9 +1619,11 @@
       }
       return false;
     }
-    /* Avisa a sincronização (se houver login) que este registro mudou */
-    window.dispatchEvent(new CustomEvent("registro-salvo", {
-      detail: { tipo: "livro", registro: existente || historico[0] }
+    /* Toda alteração já está no histórico e sobe automaticamente para
+       a conta (debounce curto no módulo de sincronização), para estar
+       no outro aparelho ao entrar com a mesma conta. */
+    window.dispatchEvent(new CustomEvent("registro-alterado", {
+      detail: { tipo: "livro", registro: historico[0] }
     }));
     return true;
   }
@@ -2076,10 +2137,6 @@
       if (!gravarLocal(CHAVE_HIST, historico)) {
         historico.shift();
         $("status-salvo").textContent = "Não foi possível duplicar (memória cheia?)";
-      } else {
-        window.dispatchEvent(new CustomEvent("registro-salvo", {
-          detail: { tipo: "livro", registro: copia }
-        }));
       }
       histFiltro = "Todas"; histBusca = ""; $("hist-busca").value = "";
       renderHistorico(); renderGuarnicao();
@@ -2334,6 +2391,15 @@
     /* Na aba Histórico, Ctrl+P imprime o Livro (nunca folha em branco) */
     if (document.body.dataset.aba === "ptr") return;
     salvarAgora(false);
+    /* Salvar em PDF/imprimir também força o envio imediato do registro
+       (ele já vem subindo a cada alteração). */
+    var registroFinal = form._histId
+      ? historico.filter(function (h) { return h.id === form._histId; })[0] : null;
+    if (registroFinal) {
+      window.dispatchEvent(new CustomEvent("registro-finalizado", {
+        detail: { tipo: "livro", registro: registroFinal }
+      }));
+    }
     var pagina = $("pagina-livro");
     pagina.querySelectorAll("textarea.entrada").forEach(function (ta) {
       var espelho = ta.nextElementSibling;
@@ -2543,7 +2609,12 @@
     if (!ptr._histId) ptr._histId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
     var copia = JSON.parse(JSON.stringify(ptr));
     delete copia._histModelo; delete copia._histIgnorar;
-    if (existente && JSON.stringify(existente.form) === JSON.stringify(copia)) return true;
+    if (existente && JSON.stringify(existente.form) === JSON.stringify(copia)) {
+      window.dispatchEvent(new CustomEvent("registro-alterado", {
+        detail: { tipo: "ptr", registro: existente }
+      }));
+      return true;
+    }
     var indice = existente ? histPtr.indexOf(existente) : -1;
     var formAnterior = existente ? existente.form : null;
     var atualizadoAnterior = existente ? existente.atualizadoEm : undefined;
@@ -2567,9 +2638,10 @@
       }
       return false;
     }
-    /* Avisa a sincronização (se houver login) que este registro mudou */
-    window.dispatchEvent(new CustomEvent("registro-salvo", {
-      detail: { tipo: "ptr", registro: existente || histPtr[0] }
+    /* Toda alteração já está no histórico e sobe automaticamente para
+       a conta (debounce curto no módulo de sincronização). */
+    window.dispatchEvent(new CustomEvent("registro-alterado", {
+      detail: { tipo: "ptr", registro: histPtr[0] }
     }));
     return true;
   }
@@ -2983,10 +3055,6 @@
       if (!gravarLocal(CHAVE_PTR_HIST, histPtr)) {
         histPtr.shift();
         statusPtr("Não foi possível duplicar o PTR (memória cheia?)");
-      } else {
-        window.dispatchEvent(new CustomEvent("registro-salvo", {
-          detail: { tipo: "ptr", registro: copia }
-        }));
       }
       histFiltroPtr = "Todas"; histBuscaPtr = ""; $("hist-busca-ptr").value = "";
       renderHistoricoPtr();
@@ -3250,6 +3318,15 @@
   function prepararImpressaoPtr() {
     if (document.body.dataset.aba !== "ptr") return;
     salvarPtrAgora(false);
+    /* Salvar em PDF/imprimir também força o envio imediato do registro
+       (ele já vem subindo a cada alteração). */
+    var registroFinalPtr = ptr._histId
+      ? histPtr.filter(function (h) { return h.id === ptr._histId; })[0] : null;
+    if (registroFinalPtr) {
+      window.dispatchEvent(new CustomEvent("registro-finalizado", {
+        detail: { tipo: "ptr", registro: registroFinalPtr }
+      }));
+    }
     paginaPtr.querySelectorAll("textarea.entrada").forEach(function (ta) {
       var espelho = ta.nextElementSibling;
       if (!espelho || !espelho.classList.contains("espelho-print")) {
@@ -3322,18 +3399,26 @@
   /* ================= Entrar (página inicial) + sincronização =================
      A página inicial é a de entrar: sem sessão, Livro, PTR e Histórico
      ficam escondidos; com sessão salva, entra direto; sair volta para
-     a tela de entrar. Com login (Supabase): o histórico sincroniza entre
-     aparelhos. Ao salvar, o registro sobe (upsert); ao entrar e ao
-     abrir o Histórico, os registros descem e se misturam aos locais
-     (vale o mais recente de cada registro); excluir também exclui na
-     conta. Retenção de 30 dias vale na conta também. Sem conexão, o
-     salvamento local continua e o envio fica pendente para depois.
+     a tela de entrar. Com login (Supabase), a sincronização é
+     automática, sem botão: ao entrar (inclusive em outro aparelho),
+     ao abrir já logado e ao abrir o Histórico, os registros da conta
+     descem e se misturam aos locais (vale o mais recente de cada
+     registro). TODA alteração salva já no histórico local e sobe
+     automaticamente (upsert, debounce curto) quando logado: sair do
+     celular e entrar com a mesma conta no computador encontra o
+     registro em andamento no histórico para continuar até salvar em
+     PDF. Excluir também exclui na conta (e some do outro aparelho).
+     Retenção de 30 dias vale na conta também. Sem conexão ou com
+     erro, o salvamento local continua, o envio fica pendente na fila
+     (guardada no aparelho) e tenta de novo sozinho; o status mostra
+     o erro de verdade, nunca "sincronizado" sem ter subido.
      A chave abaixo é a publishable (pública): quem protege os dados é
      o login + as regras da tabela (só usuário autenticado acessa). */
   var SUPABASE_URL = "https://nlqigwacrfjaaqldcerw.supabase.co";
   var SUPABASE_CHAVE = "sb_publishable_gIlFaScLmZIMoUhsxj989A_6fYcw5-x";
   var CHAVE_SESSAO = "sescinc.sync.sessao.v1";
   var CHAVE_PENDENTES = "sescinc.sync.pendentes.v1";
+  var CHAVE_ENVIADOS = "sescinc.sync.enviados.v1";
   var CHAVES_HIST = {
     livro: "livroSescincSbps.historico.v1",
     ptr: "ptrSescincSbps.historico.v1"
@@ -3363,6 +3448,13 @@
   if (!pendentes.salvar) pendentes.salvar = { livro: {}, ptr: {} };
   if (!Array.isArray(pendentes.excluir)) pendentes.excluir = [];
   function gravarPendentes() { gravarLocal(CHAVE_PENDENTES, pendentes); }
+  if (pendentes.versao !== 3) {
+    /* A fila de envios NUNCA é descartada: o que foi alterado e ainda
+       não subiu continua pendente até subir (versões antigas jogavam
+       a fila fora, e o registro em andamento nunca chegava à conta). */
+    pendentes.versao = 3;
+    gravarPendentes();
+  }
   function gravarSessao() {
     if (sessao) gravarLocal(CHAVE_SESSAO, sessao);
     else { try { localStorage.removeItem(CHAVE_SESSAO); } catch (e) {} }
@@ -3371,6 +3463,7 @@
   /* ---------- Estado/status na tela ---------- */
   var estadoSync = sessao ? "salvando" : "deslogado"; /* deslogado|salvando|ok|sem-conexao|erro */
   var ultimaSync = null;
+  var ultimoErroSync = null; /* detalhe visível do último erro (nada de status enganoso) */
   var descLivroOriginal = $("hist-desc-livro").textContent;
   var descPtrOriginal = $("hist-desc-ptr").textContent;
 
@@ -3378,13 +3471,41 @@
     var d = new Date();
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   }
+  function qtdPendentes() {
+    return pendentes.excluir.length +
+      Object.keys(pendentes.salvar.livro).length +
+      Object.keys(pendentes.salvar.ptr).length;
+  }
   function textoStatus() {
     if (!sessao) return "Entre para fazer o Livro e o PTR, com o histórico igual no celular e no computador.";
-    if (estadoSync === "salvando") return "Salvando na conta…";
-    if (estadoSync === "sem-conexao") return "Sem conexão — salvo neste aparelho; sincroniza quando a internet voltar.";
-    if (estadoSync === "erro") return "Não foi possível sincronizar agora — salvo neste aparelho; tente de novo pelo botão da conta.";
+    if (estadoSync === "salvando") return "Salvando no histórico e sincronizando com a sua conta…";
+    if (estadoSync === "sem-conexao") return "Sem conexão — salvo neste aparelho e no histórico" +
+      (qtdPendentes() ? " (" + qtdPendentes() + " aguardando envio)" : "") +
+      "; sincroniza sozinho quando a internet voltar.";
+    if (estadoSync === "erro") return "Erro ao sincronizar" +
+      (ultimoErroSync ? ": " + ultimoErroSync : "") +
+      " — salvo neste aparelho e no histórico; tenta de novo sozinho em instantes.";
     return "Sincronizado ✓" + (ultimaSync ? " às " + ultimaSync : "") +
-      " — histórico do Livro e do PTR igual no celular e no computador.";
+      " — histórico igual no celular e no computador.";
+  }
+  /* Detalhe curto e legível do erro real (HTTP + mensagem do Supabase),
+     para a pessoa (e quem for corrigir) ver a causa, não um genérico. */
+  function detalheErro(erro) {
+    if (!erro) return null;
+    if (erroRede(erro)) return "sem conexão";
+    var d = erro.dados || {};
+    var msg = String(d.message || d.msg || d.error_description || d.hint || "");
+    if (/row-level security/i.test(msg)) {
+      msg = "permissão negada na tabela registros (RLS) — confira as policies de insert/update/delete para usuário autenticado";
+    } else if (erro.status === 401) {
+      msg = "sessão recusada (401) — saia e entre de novo";
+    } else if (erro.status === 413) {
+      msg = "registro grande demais para enviar (fotos) — remova uma foto e tente de novo";
+    }
+    var txt = (erro.status ? "HTTP " + erro.status : "") +
+      (d.code ? " [" + d.code + "]" : "") + (msg ? " " + msg : "");
+    txt = txt.trim();
+    return txt ? txt.slice(0, 220) : "erro desconhecido";
   }
   function atualizarUI() {
     /* Porta do app: sem sessão só a tela de entrar; logado, o app inteiro */
@@ -3406,10 +3527,10 @@
       estadoSync === "ok" ? " sync-ok" :
       estadoSync === "salvando" ? " sync-salvando" : " sync-erro");
     $("hist-desc-livro").textContent = sessao
-      ? "Plantões sincronizados com a sua conta (celular e computador). Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar."
+      ? "Ao preencher, o plantão entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF."
       : descLivroOriginal;
     $("hist-desc-ptr").textContent = sessao
-      ? "Treinamentos sincronizados com a sua conta (celular e computador). Ao preencher o PTR, ele entra aqui automaticamente e vai sendo atualizado — não precisa guardar."
+      ? "Ao preencher, o PTR entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF."
       : descPtrOriginal;
     $("sync-deslogado").hidden = !!sessao;
     $("sync-logado").hidden = !sessao;
@@ -3418,9 +3539,13 @@
       $("sync-estado").textContent = textoStatus();
     }
   }
-  function definirEstado(estado) {
+  function definirEstado(estado, erro) {
     estadoSync = estado;
-    if (estado === "ok") ultimaSync = horaAgora();
+    if (estado === "ok") { ultimaSync = horaAgora(); ultimoErroSync = null; }
+    if (erro) {
+      ultimoErroSync = detalheErro(erro);
+      if (window.console && console.error) console.error("Sincronização:", ultimoErroSync, erro.dados || erro);
+    }
     atualizarUI();
   }
 
@@ -3434,10 +3559,15 @@
     };
     if (opcoes.corpo !== undefined) cab["Content-Type"] = "application/json";
     if (opcoes.prefer) cab["Prefer"] = opcoes.prefer;
+    var corpoTxt = opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined;
     return fetch(SUPABASE_URL + caminho, {
       method: opcoes.metodo || "GET",
       headers: cab,
-      body: opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined
+      body: corpoTxt,
+      /* keepalive: o envio termina mesmo se a pessoa fechar/sair da
+         página logo depois de alterar (limite do navegador ~64 KB;
+         registro com fotos grandes vai sem keepalive). */
+      keepalive: !!corpoTxt && corpoTxt.length < 60000
     }).then(function (resp) {
       return resp.text().then(function (txt) {
         var dados = null;
@@ -3460,9 +3590,9 @@
   /* Token válido: renova com o refresh_token quando está vencendo.
      Falha de rede mantém a sessão; sessão recusada (400/401) desloga. */
   var renovando = null;
-  function tokenValido() {
+  function tokenValido(forcar) {
     if (!sessao) return Promise.reject(new Error("sem login"));
-    if (sessao.expires_at && sessao.expires_at * 1000 > Date.now() + 60000) {
+    if (!forcar && sessao.expires_at && sessao.expires_at * 1000 > Date.now() + 60000) {
       return Promise.resolve(sessao.access_token);
     }
     if (!sessao.refresh_token) return Promise.resolve(sessao.access_token);
@@ -3493,10 +3623,20 @@
     gravarSessao();
   }
   function api(caminho, opcoes) {
+    opcoes = opcoes || {};
     return tokenValido().then(function (token) {
-      opcoes = opcoes || {};
       opcoes.token = token;
       return chamar(caminho, opcoes);
+    }).catch(function (erro) {
+      /* Token recusado mas sessão renovável: renova e tenta 1 vez,
+         em vez de falhar a sincronização com a pessoa logada. */
+      if (erro && erro.status === 401 && sessao && sessao.refresh_token) {
+        return tokenValido(true).then(function (token) {
+          opcoes.token = token;
+          return chamar(caminho, opcoes);
+        });
+      }
+      throw erro;
     });
   }
 
@@ -3551,29 +3691,53 @@
   }
 
   /* ---------- Enviar / excluir / baixar ---------- */
-  var ultimoEnviado = {}; /* tipo:id -> assinatura do conteúdo já enviado */
+  /* Assinatura do conteúdo já confirmado na conta, guardada no aparelho:
+     é o que permite saber o que ainda não subiu (inclusive registro
+     criado antes desta correção) e o que foi excluído no outro aparelho. */
+  var ultimoEnviado = lerLocal(CHAVE_ENVIADOS);
+  if (!ultimoEnviado || typeof ultimoEnviado !== "object") ultimoEnviado = {};
+  function gravarEnviados() { gravarLocal(CHAVE_ENVIADOS, ultimoEnviado); }
   function assinatura(tipo, reg) {
     var txt = JSON.stringify(reg.form);
     return txt.length + ":" + hash32(txt, 7);
   }
-  function enviarRegistros(tipo, registros) {
-    var linhas = registros.map(function (reg) { return linhaDe(tipo, reg); });
-    var cadeia = Promise.resolve();
-    for (var i = 0; i < linhas.length; i += 5) {
-      (function (lote) {
-        cadeia = cadeia.then(function () {
-          return api("/rest/v1/registros?on_conflict=id", {
-            metodo: "POST", corpo: lote,
-            prefer: "resolution=merge-duplicates,return=minimal"
-          });
-        });
-      })(linhas.slice(i, i + 5));
+  function marcarEnviado(tipo, reg) {
+    ultimoEnviado[tipo + ":" + reg.id] = assinatura(tipo, reg);
+    gravarEnviados();
+  }
+  /* Um registro por vez: um registro com problema (ex.: foto grande,
+     RLS) não trava os outros, e o erro dele aparece no status. */
+  function enviarUm(tipo, reg) {
+    var linha = linhaDe(tipo, reg);
+    function post(corpo) {
+      return api("/rest/v1/registros?on_conflict=id", {
+        metodo: "POST", corpo: [corpo],
+        prefer: "resolution=merge-duplicates,return=minimal"
+      });
     }
-    return cadeia.then(function () {
-      registros.forEach(function (reg) {
-        ultimoEnviado[tipo + ":" + reg.id] = assinatura(tipo, reg);
+    return post(linha).catch(function (erro) {
+      /* Registro criado por outra pessoa da equipe: se a policy exige
+         criado_por = quem está logado, trocar o dono no upsert é
+         recusado. Tenta de novo sem mexer no dono original. */
+      if (erro && (erro.status === 400 || erro.status === 403) && linha.criado_por) {
+        var semDono = {};
+        Object.keys(linha).forEach(function (k) { if (k !== "criado_por") semDono[k] = linha[k]; });
+        return post(semDono);
+      }
+      throw erro;
+    }).then(function () { marcarEnviado(tipo, reg); });
+  }
+  function enviarRegistros(tipo, registros) {
+    var falhas = [];
+    var cadeia = Promise.resolve();
+    registros.forEach(function (reg) {
+      cadeia = cadeia.then(function () {
+        return enviarUm(tipo, reg).catch(function (erro) {
+          falhas.push({ reg: reg, erro: erro });
+        });
       });
     });
+    return cadeia.then(function () { return falhas; });
   }
   function excluirRemotos(lista) {
     /* lista: [{tipo, id}] — apaga pelos UUIDs, em lotes */
@@ -3596,8 +3760,11 @@
   }
 
   /* Mistura o que desceu com o histórico local: por registro, vale o
-     mais recente; exclusão pendente não ressuscita; registro com mais
-     de 30 dias sai daqui e da conta. Devolve os históricos locais. */
+     mais recente; exclusão pendente não ressuscita; registro que já
+     tinha subido e sumiu da conta foi excluído no outro aparelho e
+     sai daqui também; registro local que ainda não subiu (ou foi
+     alterado offline) entra na fila de envio; registro com mais de
+     30 dias sai daqui e da conta. Devolve os históricos locais. */
   function mesclar(linhas, excluidosNoInicio) {
     var excluidosPendentes = {};
     /* Inclui as exclusões do início desta sincronização: elas já foram
@@ -3608,6 +3775,7 @@
     });
     var apagarDaConta = [];
     var resultado = {};
+    var baixados = {}; /* tipo:id presentes na conta nesta descarga */
     ["livro", "ptr"].forEach(function (tipo) {
       var locais = historicoLocal(tipo);
       var porId = {};
@@ -3616,6 +3784,7 @@
         if (!linha || linha.tipo !== tipo || !linha.dados) return;
         var reg = linha.dados;
         if (!reg.id || !reg.form || typeof reg.form !== "object") return;
+        baixados[tipo + ":" + reg.id] = true;
         if (excluidosPendentes[tipo + ":" + reg.id]) return;
         if (!registroRecente(reg)) {
           apagarDaConta.push({ tipo: tipo, id: reg.id });
@@ -3623,10 +3792,36 @@
           return;
         }
         var local = porId[reg.id];
-        if (!local || (reg.atualizadoEm || 0) > (local.atualizadoEm || 0)) {
+        var remotoVence = !local ||
+          (reg.atualizadoEm || 0) > (local.atualizadoEm || 0) ||
+          ((reg.atualizadoEm || 0) === (local.atualizadoEm || 0) &&
+            assinatura(tipo, reg) > assinatura(tipo, local));
+        if (remotoVence) {
           porId[reg.id] = { id: reg.id, atualizadoEm: reg.atualizadoEm || 0, form: reg.form };
+          marcarEnviado(tipo, reg); /* já está na conta, não reenvia */
+          delete pendentes.salvar[tipo][reg.id];
+        } else if (assinatura(tipo, local) !== assinatura(tipo, reg)) {
+          pendentes.salvar[tipo][reg.id] = true; /* local mais novo: sobe */
+        } else {
+          marcarEnviado(tipo, reg);
+          delete pendentes.salvar[tipo][reg.id];
         }
       });
+      /* Local que já tinha subido e não veio na descarga: foi excluído
+         em outro aparelho (só conclui isso se a descarga veio completa). */
+      if ((linhas || []).length < 1000) {
+        Object.keys(porId).forEach(function (id) {
+          var chave = tipo + ":" + id;
+          if (baixados[chave] || excluidosPendentes[chave]) return;
+          if (ultimoEnviado[chave] && ultimoEnviado[chave] === assinatura(tipo, porId[id])) {
+            delete porId[id];
+            delete ultimoEnviado[chave];
+            delete pendentes.salvar[tipo][id];
+          }
+        });
+        gravarEnviados();
+      }
+      gravarPendentes();
       var lista = Object.keys(porId).map(function (k) { return porId[k]; })
         .filter(function (h) {
           if (registroRecente(h)) return true;
@@ -3644,11 +3839,10 @@
   /* ---------- Fluxos de sincronização ---------- */
   var sincronizando = false;
   var repetirDepois = false;
-  function temPendentes() {
-    return pendentes.excluir.length > 0 ||
-      Object.keys(pendentes.salvar.livro).length > 0 ||
-      Object.keys(pendentes.salvar.ptr).length > 0;
-  }
+  var timerEnvio = null;   /* debounce curto após cada alteração */
+  var timerRetry = null;   /* nova tentativa automática após erro */
+  var ultimoSyncMs = 0;    /* evita sincronizar a cada foco da janela */
+  function temPendentes() { return qtdPendentes() > 0; }
   function processarExclusoes() {
     if (!pendentes.excluir.length) return Promise.resolve();
     var lista = pendentes.excluir.slice();
@@ -3656,11 +3850,17 @@
       pendentes.excluir = pendentes.excluir.filter(function (x) {
         return lista.indexOf(x) === -1;
       });
+      lista.forEach(function (x) { delete ultimoEnviado[x.tipo + ":" + x.id]; });
+      gravarEnviados();
       gravarPendentes();
     });
   }
+  /* Envia a fila: só sai da fila quem a conta confirmou (ou quem já
+     estava igual lá). Falha de um registro não apaga os outros da
+     fila nem esconde o erro: ele volta para o status. */
   function processarPendentes() {
-    var cadeia = processarExclusoes();
+    var primeiroErro = null;
+    var cadeia = processarExclusoes().catch(function (erro) { primeiroErro = erro; });
     ["livro", "ptr"].forEach(function (tipo) {
       cadeia = cadeia.then(function () {
         var ids = Object.keys(pendentes.salvar[tipo]);
@@ -3677,57 +3877,62 @@
         });
         gravarPendentes();
         if (!enviar.length) return null;
-        return enviarRegistros(tipo, enviar).then(function () {
-          enviar.forEach(function (reg) { delete pendentes.salvar[tipo][reg.id]; });
+        return enviarRegistros(tipo, enviar).then(function (falhas) {
+          var falharam = {};
+          falhas.forEach(function (f) {
+            falharam[String(f.reg.id)] = true;
+            if (!primeiroErro) primeiroErro = f.erro;
+          });
+          enviar.forEach(function (reg) {
+            if (!falharam[String(reg.id)]) delete pendentes.salvar[tipo][reg.id];
+          });
           gravarPendentes();
         });
       });
     });
-    return cadeia;
+    return cadeia.then(function () {
+      if (primeiroErro) throw primeiroErro;
+    });
   }
-
-  /* Completa: exclui pendentes, baixa e mistura, sobe tudo o que está
-     aqui (o que já subiu igual é pulado) e apaga da conta o que passou
-     de 30 dias. Usada ao entrar, ao abrir já logado e no botão manual. */
-  function sincronizarCompleto() {
-    if (!sessao) return Promise.resolve();
-    if (sincronizando) { repetirDepois = true; return Promise.resolve(); }
-    sincronizando = true;
-    definirEstado("salvando");
-    var excluidosNoInicio = pendentes.excluir.slice();
-    return processarExclusoes()
-      .then(baixar)
-      .then(function (linhas) {
-        var mistura = mesclar(linhas, excluidosNoInicio);
-        var cadeia = Promise.resolve();
-        ["livro", "ptr"].forEach(function (tipo) {
-          cadeia = cadeia.then(function () {
-            var enviar = mistura.historicos[tipo].filter(function (reg) {
-              return ultimoEnviado[tipo + ":" + reg.id] !== assinatura(tipo, reg);
-            });
-            return enviar.length ? enviarRegistros(tipo, enviar) : null;
-          });
-        });
-        return cadeia.then(function () {
-          pendentes.salvar = { livro: {}, ptr: {} };
-          gravarPendentes();
-          return mistura.apagarDaConta.length
-            ? excluirRemotos(mistura.apagarDaConta) : null;
-        });
-      })
-      .then(function () { definirEstado("ok"); })
-      .catch(function (erro) {
-        definirEstado(erroRede(erro) ? "sem-conexao" : "erro");
-      })
-      .then(function () {
-        sincronizando = false;
-        if (repetirDepois) { repetirDepois = false; return sincronizarCompleto(); }
+  /* Registro local que ainda não está confirmado na conta entra na
+     fila — inclusive os criados antes desta correção, que nunca
+     subiram. É isto que faz o histórico antigo aparecer no outro
+     aparelho só de entrar com a mesma conta. */
+  function enfileirarLocaisNaoEnviados() {
+    var mudou = false;
+    ["livro", "ptr"].forEach(function (tipo) {
+      historicoLocal(tipo).forEach(function (reg) {
+        if (ultimoEnviado[tipo + ":" + reg.id] !== assinatura(tipo, reg) &&
+            !pendentes.salvar[tipo][reg.id]) {
+          pendentes.salvar[tipo][reg.id] = true;
+          mudou = true;
+        }
       });
+    });
+    if (mudou) gravarPendentes();
+  }
+  function agendarRetry() {
+    clearTimeout(timerRetry);
+    if (!sessao || !temPendentes()) return;
+    timerRetry = setTimeout(function () { sincronizarAutomatico(); }, 20000);
+  }
+  function concluirSync(erro) {
+    sincronizando = false;
+    ultimoSyncMs = Date.now();
+    if (!sessao) { definirEstado("deslogado"); return; }
+    if (erro) definirEstado(erroRede(erro) ? "sem-conexao" : "erro", erro);
+    else if (temPendentes()) definirEstado("erro", ultimoErroSync ? null : new Error("envio pendente"));
+    else definirEstado("ok");
+    agendarRetry();
+    if (repetirDepois) { repetirDepois = false; sincronizarAutomatico(); }
   }
 
-  /* Leve: baixa e mistura + envia o que estiver pendente.
-     Usada ao abrir o Histórico. */
-  function sincronizarLeve() {
+  /* Automática e completa: exclui pendentes, baixa a conta, mistura
+     com o histórico local, enfileira o que é local e ainda não subiu,
+     envia a fila e apaga da conta o que passou de 30 dias. Usada ao
+     entrar, ao abrir já logado, ao abrir o Histórico, quando a
+     internet volta, ao voltar para a aba e periodicamente. */
+  function sincronizarAutomatico() {
     if (!sessao) return Promise.resolve();
     if (sincronizando) { repetirDepois = true; return Promise.resolve(); }
     sincronizando = true;
@@ -3737,65 +3942,96 @@
       .then(baixar)
       .then(function (linhas) {
         var mistura = mesclar(linhas, excluidosNoInicio);
+        enfileirarLocaisNaoEnviados();
         return processarPendentes().then(function () {
           return mistura.apagarDaConta.length
             ? excluirRemotos(mistura.apagarDaConta) : null;
         });
       })
-      .then(function () { definirEstado("ok"); })
-      .catch(function (erro) {
-        definirEstado(erroRede(erro) ? "sem-conexao" : "erro");
-      })
-      .then(function () {
-        sincronizando = false;
-        if (repetirDepois) { repetirDepois = false; return sincronizarCompleto(); }
-      });
+      .then(function () { concluirSync(null); },
+            function (erro) { concluirSync(erro); });
   }
 
-  /* Ao salvar: marca pendente e envia com uma pequena espera, para não
-     subir o registro a cada tecla digitada. */
-  var timerEnvio = null;
+  /* Envia já a fila, sem esperar o debounce (Salvar em PDF, exclusão,
+     sair da página). Se outra sincronização estiver rodando, ela
+     repete ao terminar. Devolve a promessa para quem precisa esperar
+     (sair da conta só depois de tentar enviar). */
+  function enviarPendentesAgora() {
+    if (!sessao) return Promise.resolve();
+    clearTimeout(timerEnvio);
+    if (sincronizando) { repetirDepois = true; return Promise.resolve(); }
+    sincronizando = true;
+    definirEstado("salvando");
+    return processarPendentes().then(
+      function () { concluirSync(null); },
+      function (erro) { concluirSync(erro); });
+  }
+  /* Debounce curto: digitar não vira um envio por tecla, mas toda
+     alteração sobe em ~1 segundo, sem botão e sem esperar o PDF. */
   function agendarEnvio() {
     if (!sessao) return;
+    if (navigator.onLine === false) { definirEstado("sem-conexao"); agendarRetry(); return; }
     definirEstado("salvando");
     clearTimeout(timerEnvio);
-    timerEnvio = setTimeout(function () {
-      if (!sessao || sincronizando) { if (sessao) agendarEnvio(); return; }
-      sincronizando = true;
-      processarPendentes()
-        .then(function () { definirEstado(temPendentes() ? "erro" : "ok"); })
-        .catch(function (erro) {
-          definirEstado(erroRede(erro) ? "sem-conexao" : "erro");
-        })
-        .then(function () {
-          sincronizando = false;
-          if (repetirDepois) { repetirDepois = false; sincronizarCompleto(); }
-        });
-    }, 2000);
+    timerEnvio = setTimeout(function () { enviarPendentesAgora(); }, 900);
   }
 
-  window.addEventListener("registro-salvo", function (e) {
+  /* Toda alteração no Livro ou no PTR: já está no histórico local e
+     entra na fila para subir automaticamente. */
+  window.addEventListener("registro-alterado", function (e) {
+    if (!e.detail || !e.detail.registro || !pendentes.salvar[e.detail.tipo]) return;
+    var reg = e.detail.registro;
+    if (ultimoEnviado[e.detail.tipo + ":" + reg.id] === assinatura(e.detail.tipo, reg)) {
+      return; /* já está igual na conta: nada a enviar */
+    }
+    pendentes.salvar[e.detail.tipo][reg.id] = true;
+    gravarPendentes();
+    agendarEnvio();
+  });
+  /* Salvar em PDF/imprimir: força o envio imediato, sem debounce. */
+  window.addEventListener("registro-finalizado", function (e) {
     if (!e.detail || !e.detail.registro) return;
     pendentes.salvar[e.detail.tipo][e.detail.registro.id] = true;
     gravarPendentes();
-    agendarEnvio();
+    enviarPendentesAgora();
   });
   window.addEventListener("registro-excluido", function (e) {
     if (!e.detail) return;
     delete pendentes.salvar[e.detail.tipo][e.detail.id];
     pendentes.excluir.push({ tipo: e.detail.tipo, id: e.detail.id });
     gravarPendentes();
-    agendarEnvio();
+    enviarPendentesAgora();
   });
-  window.addEventListener("mostrar-historico", function () { sincronizarLeve(); });
+  window.addEventListener("mostrar-historico", function () { sincronizarAutomatico(); });
   window.addEventListener("online", function () {
     atualizarUI(); /* some o aviso de sem internet da tela de entrar */
-    sincronizarCompleto();
+    sincronizarAutomatico();
   });
   window.addEventListener("offline", function () {
     if (sessao) definirEstado("sem-conexao");
     else atualizarUI(); /* sem sessão e sem internet: avisa que precisa conectar */
   });
+  /* Voltar para a página/aba baixa o que o outro aparelho alterou;
+     sair/fechar tenta enviar a fila na hora (keepalive no fetch). */
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && sessao && Date.now() - ultimoSyncMs > 15000) {
+      sincronizarAutomatico();
+    }
+  });
+  window.addEventListener("focus", function () {
+    if (sessao && estadoSync !== "salvando" && Date.now() - ultimoSyncMs > 15000) {
+      sincronizarAutomatico();
+    }
+  });
+  window.addEventListener("pagehide", function () {
+    if (sessao && temPendentes()) enviarPendentesAgora();
+  });
+  /* Com os dois aparelhos abertos, o histórico se iguala sozinho. */
+  setInterval(function () {
+    if (sessao && !document.hidden && navigator.onLine !== false) {
+      sincronizarAutomatico();
+    }
+  }, 30000);
 
   /* ---------- Entrar / criar conta / sair ---------- */
   function mensagemErro(erro, criando) {
@@ -3871,7 +4107,7 @@
     mostrarErro("", "sync");
     atualizarUI(); /* abre a porta: Livro, PTR e Histórico aparecem */
     fecharModal();
-    sincronizarCompleto();
+    sincronizarAutomatico(); /* baixa o histórico sozinho ao entrar */
     var aba = $("aba-livro");
     if (aba) aba.focus();
   }
@@ -3920,10 +4156,21 @@
       .then(function () { ocupado(false, prefixo); });
   }
   function sair() {
+    /* Não sai com alteração presa neste aparelho: tenta enviar a fila
+       primeiro (no máximo ~5s); o que não subir fica na fila e sobe
+       no próximo login. */
+    if (sessao && temPendentes()) {
+      definirEstado("salvando");
+      var espera = new Promise(function (resolve) { setTimeout(resolve, 5000); });
+      Promise.race([enviarPendentesAgora(), espera]).then(function () { sairDeVez(); });
+      return;
+    }
+    sairDeVez();
+  }
+  function sairDeVez() {
     var token = sessao && sessao.access_token;
     sessao = null;
     gravarSessao();
-    clearTimeout(timerEnvio);
     $("entrar-senha").value = "";
     $("sync-senha").value = "";
     definirEstado("deslogado"); /* volta para a página inicial de entrar */
@@ -3953,10 +4200,6 @@
     entrar("entrar");
   });
   $("sync-sair").addEventListener("click", sair);
-  $("sync-agora").addEventListener("click", function () {
-    fecharModal();
-    sincronizarCompleto();
-  });
   $("sync-form").addEventListener("submit", function (e) {
     e.preventDefault();
     entrar("sync");
@@ -3978,7 +4221,7 @@
     if (brasao && $("entrar-brasao")) $("entrar-brasao").src = brasao.src;
   })();
   atualizarUI();
-  if (sessao) sincronizarCompleto();
+  if (sessao) sincronizarAutomatico(); /* já logado: baixa sozinho ao abrir */
 })();
 </script>
 </body>

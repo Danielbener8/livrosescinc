@@ -21,7 +21,7 @@
  */
 "use strict";
 
-var VERSAO = "sescinc-v1";
+var VERSAO = "sescinc-v2";
 var CACHE = "livro-sescinc-" + VERSAO;
 
 /* Arquivos do app para guardar já na instalação. A lista tenta os
@@ -37,12 +37,8 @@ function urlsDoApp() {
     new URL("../index.html", escopo).href,
     new URL("assets/manifest.webmanifest", escopo).href,
     new URL("manifest.webmanifest", escopo).href,
-    new URL("assets/icon-192.png", escopo).href,
+    new URL("assets/icon.svg", escopo).href,
     new URL("icon-192.png", escopo).href,
-    new URL("assets/icon-512.png", escopo).href,
-    new URL("icon-512.png", escopo).href,
-    new URL("assets/apple-touch-icon.png", escopo).href,
-    new URL("apple-touch-icon.png", escopo).href
   ];
   return candidatos.filter(function (u, i) {
     return candidatos.indexOf(u) === i && u.indexOf(self.location.origin) === 0;

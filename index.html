@@ -766,9 +766,114 @@
     background: #e6f4ea; color: #14532d; border: 1px solid #8fc7a2;
     border-radius: 8px; padding: 9px 11px; font-size: 14px;
   }
+
+  /* ---------- Página inicial: Entrar ----------
+     Sem sessão, só a tela de entrar aparece: Livro, PTR e Histórico
+     ficam escondidos até logar. Com sessão salva, entra direto. */
+  body[data-autenticado="nao"] .toolbar,
+  body[data-autenticado="nao"] #pagina-livro,
+  body[data-autenticado="nao"] #pagina-ptr,
+  body[data-autenticado="nao"] #pagina-historico,
+  body[data-autenticado="nao"] .modal-fundo { display: none !important; }
+  body[data-autenticado="sim"] #pagina-entrar { display: none !important; }
+  #pagina-entrar {
+    min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+    padding: 18px 14px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: linear-gradient(160deg, #16245c 0%, #1d2c63 45%, #0048b2 100%);
+  }
+  .entrar-cartao {
+    width: 100%; max-width: 440px; background: #fff; border-radius: 14px;
+    overflow: hidden; box-shadow: 0 10px 34px rgba(0,0,0,.35);
+  }
+  .entrar-tarja {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 20px; overflow: hidden;
+    background: linear-gradient(115deg, rgba(0,72,178,.94), rgba(0,132,246,.86) 55%, rgba(0,58,148,.95));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -14px 24px rgba(0,40,110,.35);
+  }
+  .entrar-tarja::before {
+    content: ""; position: absolute; inset: -40% -10%; pointer-events: none;
+    background:
+      radial-gradient(closest-side, rgba(140,210,255,.75), rgba(140,210,255,0) 70%) 18% 30% / 55% 160% no-repeat,
+      radial-gradient(closest-side, rgba(255,255,255,.5), rgba(255,255,255,0) 70%) 78% 10% / 45% 150% no-repeat;
+    filter: blur(16px);
+  }
+  .entrar-tarja img { position: relative; z-index: 1; }
+  .entrar-socicam { height: 50px; max-width: 62%; object-fit: contain; }
+  .entrar-brasao {
+    width: 78px; height: 78px; flex: 0 0 auto; border-radius: 50%; object-fit: cover;
+    border: 3px solid #e9c766; box-shadow: 0 2px 10px rgba(0,25,70,.45);
+  }
+  .entrar-corpo { padding: 20px 22px 22px; }
+  .entrar-corpo h1 {
+    margin: 0 0 6px; font-size: 20px; line-height: 1.3; text-align: left;
+    text-decoration: none; color: #1d2c63;
+  }
+  .entrar-corpo .entrar-sub { margin: 0 0 16px; font-size: 14.5px; line-height: 1.5; color: #333; }
+  .entrar-corpo label { display: block; font-size: 13px; font-weight: bold; color: #333; margin-bottom: 12px; }
+  .entrar-corpo input {
+    display: block; width: 100%; min-height: 52px; margin-top: 4px; padding: 10px 12px;
+    font-size: 16px; border: 2px solid #9aa3b5; border-radius: 8px; background: #fff; color: #111;
+  }
+  .entrar-corpo input:focus { border-color: #24377e; outline: 3px solid rgba(255,230,0,.65); outline-offset: 1px; }
+  .entrar-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .entrar-botoes .btn-acao { margin: 0; flex: 1 1 150px; min-height: 52px; font-size: 15.5px; }
+  .entrar-botoes .btn-acao.forte { background: #24377e; color: #fff; }
+  .entrar-botoes .btn-acao:disabled { opacity: .55; cursor: default; }
+  .entrar-offline {
+    background: #fff8e1; color: #6d4c00; border: 1px solid #e3c878;
+    border-radius: 8px; padding: 10px 12px; font-size: 14px; line-height: 1.45; margin: 0 0 14px;
+  }
+  @media screen and (max-width: 640px) {
+    .entrar-socicam { height: 40px; }
+    .entrar-brasao { width: 62px; height: 62px; }
+    .entrar-corpo { padding: 18px 18px 20px; }
+  }
+  @media print {
+    #pagina-entrar { display: none !important; }
+  }
 </style>
 </head>
-<body data-aba="livro">
+<body data-aba="livro" data-autenticado="nao">
+<script>
+/* Página inicial = Entrar: com sessão salva entra direto no Livro/PTR;
+   sem sessão, só a tela de entrar aparece (decidido antes de desenhar,
+   para o Livro não piscar na tela antes do login). */
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem("sescinc.sync.sessao.v1") || "null");
+    if (s && s.access_token && s.user) document.body.dataset.autenticado = "sim";
+  } catch (e) {}
+})();
+</script>
+
+<div id="pagina-entrar" class="no-print">
+  <main class="entrar-cartao" aria-labelledby="entrar-titulo">
+    <div class="entrar-tarja">
+      <img class="entrar-socicam" id="entrar-socicam" src="data:," alt="" />
+      <img class="entrar-brasao" id="entrar-brasao" src="data:," alt="" />
+    </div>
+    <div class="entrar-corpo">
+      <h1 id="entrar-titulo">Livro de Serviço SESCINC – SBPS</h1>
+      <p class="entrar-sub">Entre para fazer o <b>Livro de Serviço</b> e o <b>PTR-BA</b>. Com o mesmo login, o histórico fica igual no celular e no computador: comece num aparelho, com as fotos, e termine no outro, com as assinaturas.</p>
+      <p class="entrar-offline" id="entrar-offline" role="alert" hidden><b>Sem internet.</b> É preciso conexão para entrar. Conecte-se e tente de novo — depois de entrar uma vez, o aparelho lembra do login.</p>
+      <form id="entrar-form" novalidate>
+        <label>E-mail
+          <input type="email" id="entrar-email" autocomplete="email" inputmode="email" />
+        </label>
+        <label>Senha
+          <input type="password" id="entrar-senha" autocomplete="current-password" />
+        </label>
+        <p class="sync-erro" id="entrar-erro" role="alert" hidden></p>
+        <p class="sync-ok-msg" id="entrar-aviso" role="status" hidden></p>
+        <div class="entrar-botoes">
+          <button type="button" class="btn-acao" id="entrar-criar">Criar conta</button>
+          <button type="submit" class="btn-acao forte" id="entrar-entrar">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
 
 <header class="toolbar no-print">
   <div class="linha">
@@ -786,7 +891,7 @@
     <button type="button" class="aba aba-pequena" id="aba-historico" role="tab" aria-selected="false" aria-controls="pagina-historico">Histórico</button>
   </nav>
   <p class="dica">“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4).</p>
-  <p class="dica" id="sync-status" role="status">Sem login: os registros ficam só neste aparelho. Toque em <b>Entrar</b> para sincronizar entre celular e computador.</p>
+  <p class="dica" id="sync-status" role="status">Sincronizando com a sua conta…</p>
 </header>
 
 <div id="pagina-livro" role="tabpanel" aria-labelledby="aba-livro">
@@ -1101,7 +1206,7 @@
   <div class="modal modal-sync">
     <h2 id="modal-sync-titulo">Entrar para sincronizar</h2>
     <div id="sync-deslogado">
-      <p>Com login, o histórico do Livro e do PTR fica igual no celular e no computador: comece num aparelho (com as fotos) e termine no outro (com as assinaturas). Sem login, continua tudo neste aparelho, como hoje.</p>
+      <p>Entre para fazer o Livro e o PTR: o histórico fica igual no celular e no computador — comece num aparelho (com as fotos) e termine no outro (com as assinaturas).</p>
       <form id="sync-form" novalidate>
         <label>E-mail
           <input type="email" id="sync-email" autocomplete="email" inputmode="email" />
@@ -1121,7 +1226,7 @@
     <div id="sync-logado" hidden>
       <p>Você está conectado como <b id="sync-email-logado"></b>.</p>
       <p id="sync-estado"></p>
-      <p>Sair não apaga os registros deste aparelho; eles só param de sincronizar.</p>
+      <p>Ao sair, volta para a tela de entrar. Os registros continuam guardados na conta e neste aparelho.</p>
       <div class="botoes">
         <button type="button" class="btn-acao" id="sync-fechar">Fechar</button>
         <button type="button" class="btn-acao perigo" id="sync-sair">Sair</button>
@@ -3214,9 +3319,10 @@
 <script>
 (function () {
   "use strict";
-  /* ================= Sincronização com login (teste) =================
-     Sem login: nada muda — Livro e PTR seguem só neste aparelho.
-     Com login (Supabase): o histórico dos dois sincroniza entre
+  /* ================= Entrar (página inicial) + sincronização =================
+     A página inicial é a de entrar: sem sessão, Livro, PTR e Histórico
+     ficam escondidos; com sessão salva, entra direto; sair volta para
+     a tela de entrar. Com login (Supabase): o histórico sincroniza entre
      aparelhos. Ao salvar, o registro sobe (upsert); ao entrar e ao
      abrir o Histórico, os registros descem e se misturam aos locais
      (vale o mais recente de cada registro); excluir também exclui na
@@ -3273,7 +3379,7 @@
     return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   }
   function textoStatus() {
-    if (!sessao) return "Sem login: os registros ficam só neste aparelho. Toque em Entrar para sincronizar entre celular e computador.";
+    if (!sessao) return "Entre para fazer o Livro e o PTR, com o histórico igual no celular e no computador.";
     if (estadoSync === "salvando") return "Salvando na conta…";
     if (estadoSync === "sem-conexao") return "Sem conexão — salvo neste aparelho; sincroniza quando a internet voltar.";
     if (estadoSync === "erro") return "Não foi possível sincronizar agora — salvo neste aparelho; tente de novo pelo botão da conta.";
@@ -3281,6 +3387,10 @@
       " — histórico do Livro e do PTR igual no celular e no computador.";
   }
   function atualizarUI() {
+    /* Porta do app: sem sessão só a tela de entrar; logado, o app inteiro */
+    document.body.dataset.autenticado = sessao ? "sim" : "nao";
+    var offline = $("entrar-offline");
+    if (offline) offline.hidden = !!sessao || navigator.onLine !== false;
     var btn = $("btn-sync");
     if (sessao) {
       var nome = String(sessao.user.email || "conta").split("@")[0];
@@ -3678,9 +3788,13 @@
     agendarEnvio();
   });
   window.addEventListener("mostrar-historico", function () { sincronizarLeve(); });
-  window.addEventListener("online", function () { sincronizarCompleto(); });
+  window.addEventListener("online", function () {
+    atualizarUI(); /* some o aviso de sem internet da tela de entrar */
+    sincronizarCompleto();
+  });
   window.addEventListener("offline", function () {
     if (sessao) definirEstado("sem-conexao");
+    else atualizarUI(); /* sem sessão e sem internet: avisa que precisa conectar */
   });
 
   /* ---------- Entrar / criar conta / sair ---------- */
@@ -3711,61 +3825,83 @@
       ? "Não foi possível criar a conta agora. Tente de novo."
       : "Não foi possível entrar agora. Tente de novo.";
   }
-  function mostrarErro(txt) {
-    $("sync-aviso").hidden = true;
-    var el = $("sync-erro");
+  /* Os mesmos campos servem à página inicial (prefixo "entrar") e ao
+     modal da conta (prefixo "sync"): entrar e criar conta são um só fluxo. */
+  function mostrarErro(txt, prefixo) {
+    prefixo = prefixo || "entrar";
+    $(prefixo + "-aviso").hidden = true;
+    var el = $(prefixo + "-erro");
     el.textContent = txt;
     el.hidden = !txt;
   }
-  function mostrarAviso(txt) {
-    $("sync-erro").hidden = true;
-    var el = $("sync-aviso");
+  function mostrarAviso(txt, prefixo) {
+    prefixo = prefixo || "entrar";
+    $(prefixo + "-erro").hidden = true;
+    var el = $(prefixo + "-aviso");
     el.textContent = txt;
     el.hidden = !txt;
   }
-  function ocupado(sim) {
-    ["sync-entrar", "sync-criar", "sync-cancelar"].forEach(function (id) {
-      $(id).disabled = sim;
+  function ocupado(sim, prefixo) {
+    prefixo = prefixo || "entrar";
+    [prefixo + "-entrar", prefixo + "-criar", prefixo + "-cancelar"].forEach(function (id) {
+      if ($(id)) $(id).disabled = sim;
     });
-    $("sync-entrar").textContent = sim ? "Entrando…" : "Entrar";
+    $(prefixo + "-entrar").textContent = sim ? "Entrando…" : "Entrar";
   }
-  function lerCredenciais() {
-    var email = $("sync-email").value.trim();
-    var senha = $("sync-senha").value;
+  function lerCredenciais(prefixo) {
+    prefixo = prefixo || "entrar";
+    var email = $(prefixo + "-email").value.trim();
+    var senha = $(prefixo + "-senha").value;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      mostrarErro("Digite um e-mail válido.");
-      $("sync-email").focus();
+      mostrarErro("Digite um e-mail válido.", prefixo);
+      $(prefixo + "-email").focus();
       return null;
     }
     if (!senha || senha.length < 6) {
-      mostrarErro("A senha precisa ter pelo menos 6 caracteres.");
-      $("sync-senha").focus();
+      mostrarErro("A senha precisa ter pelo menos 6 caracteres.", prefixo);
+      $(prefixo + "-senha").focus();
       return null;
     }
     return { email: email, password: senha };
   }
   function depoisDeEntrar() {
+    $("entrar-senha").value = "";
     $("sync-senha").value = "";
-    mostrarErro("");
-    atualizarUI();
+    mostrarErro("", "entrar");
+    mostrarErro("", "sync");
+    atualizarUI(); /* abre a porta: Livro, PTR e Histórico aparecem */
     fecharModal();
     sincronizarCompleto();
+    var aba = $("aba-livro");
+    if (aba) aba.focus();
   }
-  function entrar() {
-    var cred = lerCredenciais();
+  function entrar(prefixo) {
+    prefixo = prefixo || "entrar";
+    var cred = lerCredenciais(prefixo);
     if (!cred) return;
-    mostrarErro("");
-    ocupado(true);
+    if (navigator.onLine === false) {
+      mostrarErro("Sem internet: é preciso conexão para entrar. Conecte-se e tente de novo.", prefixo);
+      atualizarUI();
+      return;
+    }
+    mostrarErro("", prefixo);
+    ocupado(true, prefixo);
     chamar("/auth/v1/token?grant_type=password", { metodo: "POST", corpo: cred })
       .then(function (dados) { guardarSessao(dados); depoisDeEntrar(); })
-      .catch(function (erro) { mostrarErro(mensagemErro(erro, false)); })
-      .then(function () { ocupado(false); });
+      .catch(function (erro) { mostrarErro(mensagemErro(erro, false), prefixo); })
+      .then(function () { ocupado(false, prefixo); });
   }
-  function criarConta() {
-    var cred = lerCredenciais();
+  function criarConta(prefixo) {
+    prefixo = prefixo || "entrar";
+    var cred = lerCredenciais(prefixo);
     if (!cred) return;
-    mostrarErro("");
-    ocupado(true);
+    if (navigator.onLine === false) {
+      mostrarErro("Sem internet: é preciso conexão para criar a conta. Conecte-se e tente de novo.", prefixo);
+      atualizarUI();
+      return;
+    }
+    mostrarErro("", prefixo);
+    ocupado(true, prefixo);
     chamar("/auth/v1/signup", { metodo: "POST", corpo: cred })
       .then(function (dados) {
         if (dados && dados.access_token) {
@@ -3773,23 +3909,26 @@
           depoisDeEntrar();
         } else if (dados && dados.user && Array.isArray(dados.user.identities) &&
                    dados.user.identities.length === 0) {
-          mostrarErro("Já existe conta com esse e-mail. Use Entrar (com a senha dela).");
+          mostrarErro("Já existe conta com esse e-mail. Use Entrar (com a senha dela).", prefixo);
         } else {
-          $("sync-senha").value = "";
+          $(prefixo + "-senha").value = "";
           mostrarAviso("Conta criada! Abra o e-mail que chegou para " + cred.email +
-            ", confirme pelo link e depois volte aqui e toque em Entrar.");
+            ", confirme pelo link e depois volte aqui e toque em Entrar.", prefixo);
         }
       })
-      .catch(function (erro) { mostrarErro(mensagemErro(erro, true)); })
-      .then(function () { ocupado(false); });
+      .catch(function (erro) { mostrarErro(mensagemErro(erro, true), prefixo); })
+      .then(function () { ocupado(false, prefixo); });
   }
   function sair() {
     var token = sessao && sessao.access_token;
     sessao = null;
     gravarSessao();
     clearTimeout(timerEnvio);
-    definirEstado("deslogado");
+    $("entrar-senha").value = "";
+    $("sync-senha").value = "";
+    definirEstado("deslogado"); /* volta para a página inicial de entrar */
     fecharModal();
+    mostrarAviso("Você saiu. Entre de novo para fazer o Livro e o PTR.", "entrar");
     if (token) {
       chamar("/auth/v1/logout", { metodo: "POST", token: token }).catch(function () {});
     }
@@ -3797,7 +3936,7 @@
 
   /* ---------- Modal ---------- */
   function abrirModal() {
-    mostrarErro("");
+    mostrarErro("", "sync");
     $("sync-aviso").hidden = true;
     atualizarUI();
     $("modal-sync").classList.add("aberto");
@@ -3807,7 +3946,12 @@
   $("btn-sync").addEventListener("click", abrirModal);
   $("sync-cancelar").addEventListener("click", fecharModal);
   $("sync-fechar").addEventListener("click", fecharModal);
-  $("sync-criar").addEventListener("click", criarConta);
+  $("sync-criar").addEventListener("click", function () { criarConta("sync"); });
+  $("entrar-criar").addEventListener("click", function () { criarConta("entrar"); });
+  $("entrar-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    entrar("entrar");
+  });
   $("sync-sair").addEventListener("click", sair);
   $("sync-agora").addEventListener("click", function () {
     fecharModal();
@@ -3815,7 +3959,7 @@
   });
   $("sync-form").addEventListener("submit", function (e) {
     e.preventDefault();
-    entrar();
+    entrar("sync");
   });
   $("modal-sync").addEventListener("click", function (e) {
     if (e.target === $("modal-sync")) fecharModal();
@@ -3825,6 +3969,14 @@
   });
 
   /* ---------- Início ---------- */
+  /* Identidade da tela de entrar: mesma tarja do Livro/PTR, reaproveitando
+     as imagens já embutidas na folha (sem duplicar os arquivos). */
+  (function () {
+    var socicam = document.querySelector(".cabecalho .socicam");
+    var brasao = document.querySelector(".cabecalho .medalha-frente .brasao");
+    if (socicam && $("entrar-socicam")) $("entrar-socicam").src = socicam.src;
+    if (brasao && $("entrar-brasao")) $("entrar-brasao").src = brasao.src;
+  })();
   atualizarUI();
   if (sessao) sincronizarCompleto();
 })();

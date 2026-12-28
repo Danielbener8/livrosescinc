@@ -27,7 +27,8 @@
     box-shadow: 0 2px 10px rgba(0,0,0,.25);
   }
   .toolbar .linha { max-width: 860px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .toolbar .titulo { font-weight: bold; font-size: 15px; margin-right: auto; line-height: 1.25; }
+  .toolbar .titulo { font-weight: bold; font-size: 15px; margin-right: auto; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+  .btn { max-width: 100%; overflow-wrap: anywhere; }
   .toolbar .titulo small { display: block; font-weight: normal; font-size: 12px; color: #c6d2f5; }
   .btn {
     min-height: 44px; padding: 8px 14px; border-radius: 8px;
@@ -49,7 +50,8 @@
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     border: 1px solid #c9cedb; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; background: #f6f7fa;
   }
-  .hist-item .info { margin-right: auto; font-size: 14px; }
+  .hist-item .info { margin-right: auto; font-size: 14px; flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+  .hist-item .btn-mini { flex: 0 0 auto; }
   .hist-item .info b { color: #1d2c63; }
   .hist-item .info small { display: block; color: #555; }
   .btn-mini {
@@ -60,7 +62,7 @@
   .btn-mini:active { background: #e8ecf7; }
   .hist-controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; }
   .hist-busca {
-    flex: 1 1 200px; min-height: 44px; padding: 8px 11px; font-size: 15px;
+    flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 8px 11px; font-size: 15px;
     border: 2px solid #9aa3b5; border-radius: 8px; background: #fff; color: #111;
   }
   .hist-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
@@ -333,7 +335,7 @@
     margin-top: 12px; border: 1px dashed #999; border-radius: 8px; background: rgba(255,255,255,.85);
     min-height: 110px; display: flex; align-items: center; justify-content: center; padding: 6px;
   }
-  .ass-area img { max-height: 110px; max-width: 100%; }
+  .ass-area img { max-height: 110px; max-width: 100%; object-fit: contain; }
   .ass-area .vazio { color: #888; font-size: 14px; }
   .ass-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   .ass-botoes .btn-acao { margin: 0; }
@@ -349,7 +351,7 @@
   }
   .modal-fundo.aberto { display: flex; }
   .modal { background: #fff; border-radius: 12px; padding: 16px; width: 100%; max-width: 640px; max-height: 92vh; overflow: auto; }
-  .modal h2 { margin: 0 0 6px; font-size: 17px; color: #1d2c63; }
+  .modal h2 { margin: 0 0 6px; font-size: 17px; color: #1d2c63; overflow-wrap: anywhere; }
   .modal p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.45; }
   .modal .botoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
   .modal .btn-acao { margin: 0; }
@@ -393,8 +395,12 @@
     /* overflow hidden + marca d'água contida dentro da folha: sem isso o
        navegador gera uma última página em branco no PDF (Livro e PTR) */
     .folha { border: 1px solid #111; box-shadow: none; padding: 6px 8px 5px; overflow: hidden; }
+    /* Marca d'água centrada na 1ª página (tamanho fixo): com altura em %
+       ela esticava pela folha inteira e caía sobre a quebra de página
+       no PTR (2 páginas) e em livro longo. */
     .marca-dagua {
-      position: absolute; top: 7%; width: auto; height: 86%; max-height: 86%; max-width: 78%;
+      position: absolute; top: 58mm; width: 158mm; height: auto;
+      max-width: 82%; max-height: none;
       transform: translateX(-50%); object-fit: contain; opacity: .12;
     }
     .so-print { display: inline; }
@@ -403,15 +409,15 @@
     .entrada::placeholder, .km input::placeholder { color: transparent; opacity: 0; }
     textarea.entrada { display: none !important; }
     .espelho-print {
-      display: block; white-space: pre-wrap; overflow-wrap: break-word;
-      padding: 4px 8px; min-height: 24px; font-size: 12.5px; line-height: 1.4;
+      display: block; white-space: pre-wrap; overflow-wrap: anywhere;
+      padding: 3px 8px; min-height: 19px; font-size: 12.5px; line-height: 1.38;
       border-top: 1px solid #bbb;
     }
-    #campo-atividades + .espelho-print { min-height: 40px; }
+    #campo-atividades + .espelho-print { min-height: 30px; }
     /* Campo de uma linha vira texto que quebra: nome/ocorrência longa não corta */
     input.com-espelho { display: none !important; }
     .espelho-campo {
-      display: block; overflow-wrap: break-word; white-space: pre-wrap;
+      display: block; overflow-wrap: anywhere; white-space: pre-wrap;
     }
     .espelho-campo:empty::before { content: "\00a0"; }
     .espelho-campo.espelho-oculto { display: none !important; }
@@ -435,25 +441,25 @@
 
     /* Tarja menor na impressão, medalha parada de frente */
     .cabecalho {
-      margin: -6px -8px 7px; padding: 6px 12px; background: #0072e5; box-shadow: none;
+      margin: -6px -8px 6px; padding: 5px 12px; background: #0072e5; box-shadow: none;
       -webkit-backdrop-filter: none; backdrop-filter: none;
     }
     .cabecalho::before { display: none; }
-    .cabecalho .medalha { width: 54px; height: 54px; }
-    .cabecalho .socicam { height: 34px; }
+    .cabecalho .medalha { width: 48px; height: 48px; }
+    .cabecalho .socicam { height: 32px; }
     .cabecalho .medalha::after, .medalha-verso, .medalha-borda, .medalha-face::after { display: none !important; }
     .medalha-giro { animation: none !important; transform: none !important; }
     .medalha-frente { transform: none !important; }
-    h1 { font-size: 16px; margin: 5px 0 7px; line-height: 1.25; }
+    h1 { font-size: 16px; margin: 4px 0 6px; line-height: 1.25; }
 
     /* Topo: rótulo ao lado do valor, uma linha por fileira */
     .grade-topo { grid-template-columns: minmax(0,1fr) minmax(0,1fr); break-inside: avoid; }
     .grade-turno { grid-template-columns: minmax(0,1fr); }
-    .grade-equipe { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); margin-bottom: 6px; }
+    .grade-equipe { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); margin-bottom: 5px; }
     .grade-equipe .celula + .celula { border-left: 0; }
-    .celula { display: flex; align-items: stretch; min-height: 27px; background: transparent; }
-    .campo-rotulo { display: flex; align-items: center; padding: 4px 8px; flex: 0 0 auto; }
-    .valor { display: flex; align-items: center; padding: 3px 8px; min-height: 0; font-size: 14px; }
+    .celula { display: flex; align-items: stretch; min-height: 24px; background: transparent; }
+    .campo-rotulo { display: flex; align-items: center; padding: 3px 8px; flex: 0 0 auto; }
+    .valor { display: flex; align-items: center; padding: 2px 8px; min-height: 0; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
     .dia-linha { flex: 1; }
     .btn-calendario { display: none !important; }
     .chips, .bloco .cab .chips { display: flex; align-items: center; padding: 2px 6px; gap: 4px; }
@@ -477,17 +483,18 @@
 
     /* Guarnição: Faíscas lado a lado, CRS em 4 colunas (nome inteiro),
        OC em linha única. Linhas de nome com ~6,3mm. */
-    .guarnicao { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 4px; margin-bottom: 2px; }
+    .guarnicao { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 3px; margin-bottom: 2px; }
     .grupo { background: transparent; break-inside: avoid; }
     .grupo .grupo-titulo { padding: 2px 8px; font-size: 12px; line-height: 1.15; }
-    .pessoa { min-height: 27px; }
-    .pessoa .funcao { width: 46px; flex-basis: 46px; padding: 4px 7px; font-size: 11.5px; line-height: 1.25; }
-    .pessoa .entrada { height: auto; min-height: 0; padding: 4px 8px; font-size: 13px; line-height: 1.3; }
+    .pessoa { min-height: 24px; }
+    /* 54px: "BA-CE" inteiro numa linha (com 46px quebrava em "BA- / CE") */
+    .pessoa .funcao { width: 54px; flex-basis: 54px; padding: 3px 6px; font-size: 11.5px; line-height: 1.25; white-space: nowrap; }
+    .pessoa .entrada { height: auto; min-height: 0; padding: 3px 8px; font-size: 13px; line-height: 1.3; }
     .grupo-crs { grid-template-columns: repeat(4, minmax(0,1fr)); }
     .grupo-crs .pessoa { flex-direction: column; border-bottom: 0; border-right: 1px solid #c4c4c4; }
     .grupo-crs .pessoa:last-child { border-right: 0; }
-    .grupo-crs .pessoa .funcao { width: auto; flex: none; padding: 3px 7px; }
-    .grupo-crs .pessoa .entrada { min-height: 0; padding: 4px 7px; }
+    .grupo-crs .pessoa .funcao { width: auto; flex: none; padding: 2px 7px; }
+    .grupo-crs .pessoa .entrada { min-height: 0; padding: 3px 7px; }
     .grupo-oc { display: flex; align-items: stretch; }
     .grupo-oc .grupo-titulo {
       flex: 0 0 54px; display: flex; align-items: center;
@@ -497,11 +504,11 @@
 
     /* Seções */
     .secao-titulo {
-      margin-top: 7px; padding: 4px 8px; font-size: 13px;
+      margin-top: 5px; padding: 3px 8px; font-size: 13px;
       border-top: 1px solid #111; break-after: avoid;
     }
-    .bloco { margin-bottom: 5px; background: transparent; }
-    .bloco .cab .rotulo { padding: 4px 8px; }
+    .bloco { margin-bottom: 4px; background: transparent; }
+    .bloco .cab .rotulo { padding: 3px 8px; }
     .bloco-atividades { display: flex; flex-wrap: wrap; align-items: center; }
     .bloco-atividades .cab { flex: 0 1 auto; }
     .bloco-atividades .espelho-print { flex: 1 1 100%; }
@@ -519,7 +526,7 @@
     .bloco-ocorrencias { display: block; break-inside: auto; }
     .bloco-ocorrencias .cab .rotulo { padding: 4px 8px 1px; }
     #lista-ocorrencias { border-left: 0; }
-    .oc-linha { display: block; padding: 2px 8px 3px; border-top: 1px solid #bbb; break-inside: auto; }
+    .oc-linha { display: block; padding: 1px 8px 2px; border-top: 1px solid #bbb; break-inside: auto; }
     .oc-linha .espelho-hora {
       display: inline-block; min-width: 48px; padding: 0 6px 0 0; vertical-align: top;
     }
@@ -530,37 +537,38 @@
     }
     .oc-linha .espelho-print:empty::before { content: "\00a0"; }
     /* Trocas / banco de horas / outros / atestado em duas colunas */
-    #secoes-texto { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
+    #secoes-texto { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 5px; }
     #secoes-texto .bloco { margin-bottom: 0; break-inside: avoid; }
     #secao-viaturas .bloco { display: flex; align-items: stretch; break-inside: avoid; }
     #secao-viaturas .cab { flex: 0 0 auto; }
     #secao-viaturas .espelho-print { flex: 1; min-width: 0; border-top: 0; border-left: 1px solid #bbb; }
 
     /* Viaturas lado a lado, medidor legível */
-    .viaturas { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; margin-bottom: 6px; }
-    .viatura { padding-bottom: 5px; background: transparent; break-inside: avoid; }
-    .viatura .v-titulo { padding: 4px; font-size: 12px; }
-    .km { border: 0; border-radius: 0; margin: 3px 6px 1px; }
+    .viaturas { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px; margin-bottom: 4px; }
+    .viatura { padding-bottom: 4px; background: transparent; break-inside: avoid; }
+    .viatura .v-titulo { padding: 3px; font-size: 12px; }
+    .km { border: 0; border-radius: 0; margin: 2px 6px 0; }
     .km input { min-height: 0; padding: 2px; text-align: center; font-size: 14px; }
     .km span { padding: 0 6px; font-size: 12px; }
-    .medidor { max-width: 104px; }
-    .comb-rotulo { margin: 2px 0 0; font-size: 12px; }
+    .medidor { max-width: 90px; }
+    .comb-rotulo { margin: 1px 0 0; font-size: 12px; }
 
     /* Assinatura: nome/função à esquerda, assinatura à direita */
     .assinatura {
-      padding: 7px 9px; display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr);
+      padding: 6px 9px; display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
       gap: 10px; align-items: center; break-inside: avoid;
     }
-    .ass-campos { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: 8px; }
+    /* Nome bem mais largo que a função: nome completo numa linha só */
+    .ass-campos { grid-template-columns: minmax(0,1.9fr) minmax(0,0.65fr); gap: 8px; }
     .ass-campos label { font-size: 11px; }
     .ass-campos .entrada {
       border: 0; border-bottom: 1px solid #111; border-radius: 0;
       min-height: 0; height: auto; padding: 1px 4px; font-size: 13px; line-height: 1.15; margin-top: 1px;
     }
-    .ass-area { border: 0; min-height: 52px; margin: 0; padding: 2px; }
-    .ass-area img { max-height: 52px; }
+    .ass-area { border: 0; min-height: 46px; margin: 0; padding: 2px; }
+    .ass-area img { max-height: 46px; }
     .ass-area .vazio { display: none; }
-    .rodape { margin-top: 7px; font-size: 11px; line-height: 1.35; }
+    .rodape { margin-top: 5px; font-size: 11px; line-height: 1.35; }
     .rodape br { display: none; }
   }
 
@@ -604,7 +612,7 @@
   .ptr-tabela td.ord { text-align: center; font-weight: bold; width: 44px; }
   .ptr-tabela td.funcao { font-weight: bold; background: #d0cece; text-align: center; width: 76px; font-size: 13.5px; }
   .ptr-tabela td.nome { padding-top: 1px; padding-bottom: 1px; }
-  .ptr-tabela td.nome .entrada { display: block; height: 26px; min-height: 0; margin: 0; padding: 2px 8px; font-size: 15.5px; line-height: 1.15; }
+  .ptr-tabela td.nome .entrada { display: block; height: 34px; min-height: 0; min-width: 0; margin: 0; padding: 2px 8px; font-size: 15.5px; line-height: 1.15; }
   .ptr-tabela td.situacao { width: 168px; }
   .ptr-tabela td.situacao select {
     width: 100%; height: 38px; min-height: 38px; border: 1px solid #888; border-radius: 7px;
@@ -612,7 +620,7 @@
   }
   .ptr-tabela td.assinatura-ba { width: 190px; text-align: center; }
   .ptr-ass-mini { min-height: 22px; line-height: 1.15; display: flex; align-items: center; justify-content: center; }
-  .ptr-ass-mini img { max-height: 52px; max-width: 100%; }
+  .ptr-ass-mini img { max-height: 52px; max-width: 100%; object-fit: contain; }
   .ptr-ass-mini .vazio { color: #999; font-size: 13px; }
   .ptr-ass-botoes { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 2px; }
   .ptr-ass-botoes .btn-mini { min-height: 36px; padding: 3px 10px; font-size: 13px; line-height: 1.15; }
@@ -637,7 +645,7 @@
   .ptr-foto-area .vazio { color: #888; font-size: 14px; text-align: center; padding: 12px; }
   .ptr-foto-legenda { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   .ptr-foto-legenda b { font-size: 15px; white-space: nowrap; }
-  .ptr-foto-legenda .entrada { border: 1px solid #888; border-radius: 7px; height: 28px; min-height: 0; padding: 2px 10px; line-height: 1.15; }
+  .ptr-foto-legenda .entrada { border: 1px solid #888; border-radius: 7px; height: 40px; min-height: 0; min-width: 0; flex: 1; padding: 2px 10px; line-height: 1.15; }
   .ptr-foto-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .ptr-foto-botoes .btn-acao { margin: 0; flex: 1 1 130px; }
   .ptr-responsavel { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
@@ -681,19 +689,20 @@
   @media print {
     body[data-aba="ptr"] #pagina-livro { display: none !important; }
     body[data-aba="livro"] #pagina-ptr { display: none !important; }
-    body[data-aba="historico"] #pagina-livro,
+    /* Imprimir (Ctrl+P) na aba Histórico imprime o Livro, nunca folha em branco */
     body[data-aba="historico"] #pagina-ptr,
     body[data-aba="historico"] #pagina-historico { display: none !important; }
+    body[data-aba="historico"] #pagina-livro[hidden] { display: block !important; }
     .ptr-grade-topo { grid-template-columns: minmax(0,1fr) minmax(0,1fr); break-inside: avoid; }
     .ptr-grade-topo .celula + .celula { border-left: 0; }
     .ptr-horario { padding: 2px 8px; gap: 6px; }
     .ptr-horario input[type="time"] { border: 0; min-height: 0; padding: 2px; font-size: 13px; background: transparent; }
-    .ptr-tabela-wrap { margin-bottom: 6px; }
+    .ptr-tabela-wrap { margin-bottom: 5px; }
     table.ptr-tabela { background: transparent; }
     .ptr-tabela thead { display: table-header-group; }
     .ptr-tabela tr { break-inside: avoid; }
-    .ptr-tabela th { font-size: 11.5px; padding: 4px 6px; }
-    .ptr-tabela td { padding: 2px 6px; }
+    .ptr-tabela th { font-size: 11.5px; padding: 3px 6px; }
+    .ptr-tabela td { padding: 1px 6px; }
     .ptr-tabela td.ord { width: 34px; }
     .ptr-tabela td.funcao { width: 62px; font-size: 12px; }
     .ptr-tabela td.nome { padding-top: 1px; padding-bottom: 1px; }
@@ -702,10 +711,10 @@
     .ptr-tabela td.situacao select { display: none !important; }
     .situacao-print { display: inline; font-weight: bold; font-size: 13px; }
     .ptr-tabela td.assinatura-ba { width: 190px; }
-    .ptr-ass-mini { min-height: 30px; }
-    .ptr-ass-mini img { max-height: 40px; }
+    .ptr-ass-mini { min-height: 26px; }
+    .ptr-ass-mini img { max-height: 36px; }
     .ptr-ass-mini .vazio { display: none; }
-    .ptr-legendas { font-size: 11.5px; padding: 6px 8px; margin-bottom: 6px; line-height: 1.45; break-inside: avoid; }
+    .ptr-legendas { font-size: 11.5px; padding: 5px 8px; margin-bottom: 5px; line-height: 1.42; break-inside: avoid; }
     /* PTR página 2: registro de imagens inteiro na segunda página, com as
        assinaturas. Quebra antes do título: foto nunca começa no fim da
        página 1 nem é partida pela quebra (era o corte no PDF). */
@@ -719,20 +728,22 @@
        corte: contain. */
     .ptr-foto-area {
       border: 1px solid #bbb; background: transparent;
-      aspect-ratio: auto; height: 66mm; max-height: 66mm;
+      aspect-ratio: auto; height: 63mm; max-height: 63mm;
     }
     .ptr-foto-area img {
       width: 100%; height: 100%; max-width: 100%; max-height: 100%;
       object-fit: contain; object-position: center;
     }
     .ptr-foto-legenda { margin-top: 4px; align-items: flex-start; break-inside: avoid; }
-    .ptr-foto-legenda .entrada { border: 0; min-height: 0; padding: 2px 4px; font-size: 12.5px; line-height: 1.3; }
+    /* height:auto é essencial: sem isso o espelho da legenda herdava a
+       altura fixa da tela e a legenda longa sobrepunha a foto de baixo */
+    .ptr-foto-legenda .entrada { border: 0; height: auto; min-height: 0; padding: 2px 4px; font-size: 12.5px; line-height: 1.3; }
     .ptr-assinaturas-titulo { break-after: avoid; }
     .ptr-responsavel { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 8px; break-inside: avoid; }
-    .ptr-responsavel .assinatura { padding: 7px 9px; display: block; }
+    .ptr-responsavel .assinatura { padding: 6px 9px; display: block; }
     #pagina-ptr .ass-campos .entrada { height: auto; }
     .ptr-foto-legenda .espelho-campo { flex: 1; min-width: 0; }
-    .ptr-gerente { padding: 7px 9px; }
+    .ptr-gerente { padding: 6px 9px; }
     .ptr-gerente .entrada { border: 0; border-bottom: 1px solid #111; border-radius: 0; height: auto; min-height: 0; padding: 1px 4px; font-size: 13px; line-height: 1.15; }
   }
 </style>
@@ -991,7 +1002,7 @@
   <div class="caixa">
     <h2>Histórico de plantões</h2>
     <p>Plantões guardados neste aparelho/navegador. Guarde o plantão atual antes de começar um novo.</p>
-    <p class="hist-aviso">O histórico guarda só os últimos 30 dias — registros mais antigos saem automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
+    <p class="hist-aviso">Cada plantão guardado fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <button type="button" class="btn-mini" id="btn-guardar">Guardar plantão atual no histórico</button>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca" placeholder="Buscar por data, equipe ou nome…" aria-label="Buscar no histórico" autocomplete="off" />
@@ -1005,7 +1016,7 @@
   <div class="caixa">
     <h2>Histórico de PTR-BA</h2>
     <p>Treinamentos guardados neste aparelho/navegador. Guarde o PTR atual antes de começar um novo.</p>
-    <p class="hist-aviso">O histórico guarda só os últimos 30 dias — registros mais antigos saem automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
+    <p class="hist-aviso">Cada PTR guardado fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <button type="button" class="btn-mini" id="btn-guardar-ptr">Guardar PTR atual no histórico</button>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca-ptr" placeholder="Buscar por data, equipe, assunto ou nome…" aria-label="Buscar no histórico do PTR" autocomplete="off" />
@@ -1148,6 +1159,14 @@
       assinaturas: [{ nome: "", funcao: "BA-CE", imagem: "" }]
     };
   }
+  function dataValida(data) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data || "");
+    if (!m) return false;
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return d.getFullYear() === Number(m[1]) && d.getMonth() + 1 === Number(m[2]) &&
+      d.getDate() === Number(m[3]);
+  }
+  function horaValida(hora) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(hora || ""); }
   function normalizar(raw) {
     var base = emBranco();
     if (!raw || typeof raw !== "object") return base;
@@ -1162,14 +1181,14 @@
         }
         origem.slice(0, lista.length).forEach(function (p, i) {
           if (p) {
-            lista[i].nome = p.nome || "";
+            lista[i].nome = typeof p.nome === "string" ? p.nome : "";
           }
         });
       }
       f[g.chave] = lista;
     });
     if (f.conferencia === "nao") f.conferencia = "";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.data || "")) f.data = hoje();
+    if (!dataValida(f.data)) f.data = hoje();
     if (!TURNOS.some(function (o) { return o.valor === f.turno; })) f.turno = "";
     if (!EQUIPES.some(function (o) { return o.valor === f.equipe; })) f.equipe = "";
     if (!CONFERENCIA.some(function (o) { return o.valor === f.conferencia; })) f.conferencia = "";
@@ -1178,16 +1197,23 @@
     ["turnoLivre", "equipeLivre", "atividades", "testeHora", "testeObs"].forEach(function (k) {
       if (typeof f[k] !== "string") f[k] = "";
     });
+    if (!horaValida(f.testeHora)) f.testeHora = "";
     f.atividades = transformarAtalhos(f.atividades, f.conferencia === "com");
     if (raw.ocorrenciasNada) f.ocorrencias = [{ hora: "", texto: "" }];
     delete f.ocorrenciasNada;
     if (!Array.isArray(f.ocorrencias) || !f.ocorrencias.length) f.ocorrencias = [{ hora: "", texto: "" }];
     f.ocorrencias = f.ocorrencias.map(function (oc) {
-      return { hora: (oc && oc.hora) || "", texto: (oc && oc.texto) || "" };
+      return {
+        hora: oc && horaValida(oc.hora) ? oc.hora : "",
+        texto: oc && typeof oc.texto === "string" ? oc.texto : ""
+      };
     });
     var ass = Array.isArray(raw.assinaturas) ? raw.assinaturas : [];
     var baCe = ass.filter(function (a) { return a && String(a.funcao || "").toUpperCase() === "BA-CE"; })[0] || ass[0] || {};
-    f.assinaturas = [{ nome: baCe.nome || "", funcao: "BA-CE", imagem: baCe.imagem || "" }];
+    f.assinaturas = [{
+      nome: typeof baCe.nome === "string" ? baCe.nome : "", funcao: "BA-CE",
+      imagem: typeof baCe.imagem === "string" ? baCe.imagem : ""
+    }];
     f.viaturas = Object.assign(emBranco().viaturas, raw.viaturas || {});
     VIATURAS.forEach(function (v) {
       var d = f.viaturas[v.chave];
@@ -1215,24 +1241,26 @@
     try { localStorage.setItem(chave, JSON.stringify(valor)); return true; } catch (e) { return false; }
   }
 
-  /* Histórico guardado por 30 dias: registro com mais de 30 dias (pela
-     data do plantão/PTR ou por quando foi guardado, no id) sai sozinho;
-     dentro de 30 dias fica. */
+  /* Histórico guardado por 30 dias: o prazo conta do mais recente entre
+     a data do plantão/PTR e o dia em que foi guardado (id). Assim, guardar
+     ou duplicar um registro antigo o mantém por 30 dias, e um plantão
+     preparado com antecedência não sai antes de completar 30 dias dele. */
   function registroRecente(h) {
     var agora = new Date();
     var hojeMs = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+    var referencia = null;
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((h.form && h.form.data) || "");
-    if (m) {
-      var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
-      if (Math.round((hojeMs - d) / 86400000) > 30) return false;
-    }
+    if (m) referencia = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
     var id = Number(h.id);
     if (isFinite(id) && id > 0) {
-      var salvoMs = id / 1000;
-      if (salvoMs > 1577836800000 && salvoMs < agora.getTime() + 86400000 &&
-          Math.floor((agora.getTime() - salvoMs) / 86400000) > 30) return false;
+      var salvo = new Date(id / 1000);
+      if (salvo.getTime() > 1577836800000 && salvo.getTime() < agora.getTime() + 86400000) {
+        var salvoMs = new Date(salvo.getFullYear(), salvo.getMonth(), salvo.getDate()).getTime();
+        if (referencia === null || salvoMs > referencia) referencia = salvoMs;
+      }
     }
-    return true;
+    if (referencia === null) return true;
+    return Math.round((hojeMs - referencia) / 86400000) <= 30;
   }
 
   function limparHistoricoAntigo() {
@@ -1300,6 +1328,7 @@
 
   var timerSalvar = null;
   function salvarAgora() { clearTimeout(timerSalvar); gravarLocal(CHAVE_ATUAL, form); }
+  window.addEventListener("guardar-automatico", salvarAgora);
   document.addEventListener("visibilitychange", function () { if (document.hidden) salvarAgora(); });
   window.addEventListener("pagehide", salvarAgora);
   function salvar() {
@@ -1378,7 +1407,9 @@
   }
   function ajustarAtividades() {
     var ta = $("campo-atividades");
-    if (!ta) return;
+    /* Escondido (outra aba) o scrollHeight é 0 e a altura desabava,
+       cortando o texto ao voltar. Só mede com a página visível. */
+    if (!ta || ta.offsetParent === null) return;
     $("atividades-fundo").innerHTML = htmlAtividades(ta.value);
     ta.style.height = "auto";
     ta.style.height = Math.max(84, ta.scrollHeight) + "px";
@@ -1404,9 +1435,25 @@
   /* O texto da ocorrência flui logo em seguida para baixo: a área cresce
      linha após linha conforme o texto, sem rolagem escondida nem corte. */
   function ajustarOcTexto(ta) {
+    if (!ta || ta.offsetParent === null) return;
     ta.style.height = "auto";
     ta.style.height = Math.max(44, ta.scrollHeight) + "px";
   }
+  /* Seções de texto (trocas, banco de horas...) também crescem com o
+     texto, sem rolagem escondida dentro da caixinha. */
+  function ajustarSecaoTexto(ta) {
+    if (!ta || ta.offsetParent === null) return;
+    ta.style.height = "auto";
+    ta.style.height = Math.max(84, ta.scrollHeight) + "px";
+  }
+  function ajustarAlturasLivro() {
+    ajustarAtividades();
+    document.querySelectorAll('#lista-ocorrencias textarea[data-oc$=":texto"]').forEach(ajustarOcTexto);
+    document.querySelectorAll("#pagina-livro textarea[data-secao]").forEach(ajustarSecaoTexto);
+  }
+  window.addEventListener("mostrar-livro", function () {
+    requestAnimationFrame(ajustarAlturasLivro);
+  });
   function renderOcorrencias() {
     $("lista-ocorrencias").innerHTML = form.ocorrencias.map(function (oc, i) {
       return '<div class="oc-linha">' +
@@ -1432,6 +1479,7 @@
       chave: "ocorrenciasViaturas", rotulo: "Ocorrências com as viaturas",
       placeholder: "Descreva a ocorrência com a viatura…"
     });
+    document.querySelectorAll("#pagina-livro textarea[data-secao]").forEach(ajustarSecaoTexto);
   }
 
   function arco(seg) {
@@ -1455,7 +1503,7 @@
           "<title>" + v.titulo + ": " + rotuloComb(seg + 1) + "</title></path>";
       }).join("");
       return '<div class="viatura"><div class="v-titulo">' + v.titulo + "</div>" +
-        '<label class="km"><input type="text" inputmode="numeric" placeholder="KM" aria-label="' + v.titulo +
+        '<label class="km"><input type="text" inputmode="numeric" maxlength="7" placeholder="KM" aria-label="' + v.titulo +
         ': quilometragem" data-km="' + v.chave + '" value="' + esc(dados.km) + '" /><span>KM</span></label>' +
         '<svg class="medidor" viewBox="0 0 140 82" role="group" aria-label="' + v.titulo + ': nível de combustível">' +
         segmentos +
@@ -1631,6 +1679,7 @@
       if (o[1] === "texto") ajustarOcTexto(t);
     } else if (t.dataset.secao) {
       form[t.dataset.secao].texto = t.value;
+      ajustarSecaoTexto(t);
     } else if (t.dataset.km) {
       form.viaturas[t.dataset.km].km = t.value.replace(/[^\d]/g, "");
       if (t.value !== form.viaturas[t.dataset.km].km) t.value = form.viaturas[t.dataset.km].km;
@@ -1774,11 +1823,11 @@
   $("btn-add-ocorrencia").addEventListener("click", function () {
     form.ocorrencias.push({ hora: "", texto: "" });
     renderOcorrencias(); salvar();
+    var nova = document.querySelector('[data-oc="' + (form.ocorrencias.length - 1) + ':texto"]');
+    if (nova) nova.focus();
   });
   /* Largura mudou (girar o aparelho): o texto requebra e a altura acompanha */
-  window.addEventListener("resize", function () {
-    document.querySelectorAll('#lista-ocorrencias textarea[data-oc$=":texto"]').forEach(ajustarOcTexto);
-  });
+  window.addEventListener("resize", ajustarAlturasLivro);
 
   /* ---------- Assinatura desenhada ---------- */
   var indiceAssinatura = 0;
@@ -1883,7 +1932,43 @@
     $("modal-assinatura").classList.remove("aberto");
   });
 
-  /* Assinatura por imagem enviada (reduzida para caber no aparelho) */
+  /* Assinatura por imagem: reduz e recorta as margens brancas/transparentes,
+     para a assinatura não sair minúscula no quadro nem no PDF */
+  function prepararImagemAssinatura(img) {
+    var escala = Math.min(1, 800 / img.width, 320 / img.height);
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.width * escala));
+    c.height = Math.max(1, Math.round(img.height * escala));
+    var cx = c.getContext("2d");
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+    cx.drawImage(img, 0, 0, c.width, c.height);
+    try {
+      var dados = cx.getImageData(0, 0, c.width, c.height).data;
+      var x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+      for (var y = 0; y < c.height; y++) {
+        for (var x = 0; x < c.width; x++) {
+          var i = (y * c.width + x) * 4;
+          if (dados[i] < 235 || dados[i + 1] < 235 || dados[i + 2] < 235) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x;
+            if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+        }
+      }
+      if (x1 >= x0 && y1 >= y0) {
+        var margem = 8;
+        x0 = Math.max(0, x0 - margem); y0 = Math.max(0, y0 - margem);
+        x1 = Math.min(c.width - 1, x1 + margem); y1 = Math.min(c.height - 1, y1 + margem);
+        var recorte = document.createElement("canvas");
+        recorte.width = x1 - x0 + 1; recorte.height = y1 - y0 + 1;
+        var rx = recorte.getContext("2d");
+        rx.fillStyle = "#fff"; rx.fillRect(0, 0, recorte.width, recorte.height);
+        rx.drawImage(c, x0, y0, recorte.width, recorte.height, 0, 0, recorte.width, recorte.height);
+        return recorte.toDataURL("image/jpeg", 0.88);
+      }
+    } catch (e) { /* sem recorte, usa a imagem reduzida */ }
+    return c.toDataURL("image/jpeg", 0.88);
+  }
+  window.prepararImagemAssinatura = prepararImagemAssinatura;
   $("arquivo-assinatura").addEventListener("change", function (e) {
     var arquivo = e.target.files && e.target.files[0];
     e.target.value = "";
@@ -1902,14 +1987,7 @@
         $("status-salvo").textContent = "Não foi possível ler essa imagem de assinatura. Tente outra.";
       };
       img.onload = function () {
-        var escala = Math.min(1, 800 / img.width, 320 / img.height);
-        var c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(img.width * escala));
-        c.height = Math.max(1, Math.round(img.height * escala));
-        var cx = c.getContext("2d");
-        cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
-        cx.drawImage(img, 0, 0, c.width, c.height);
-        form.assinaturas[indiceImagem].imagem = c.toDataURL("image/jpeg", 0.88);
+        form.assinaturas[indiceImagem].imagem = prepararImagemAssinatura(img);
         renderAssinaturas(); salvar();
       };
       img.src = leitor.result;
@@ -1958,9 +2036,7 @@
     renderHistorico(); renderGuarnicao();
     $("status-salvo").textContent = !ok
       ? "Não foi possível guardar (memória cheia?)"
-      : registroRecente({ id: form._histId, form: form })
-        ? "Plantão de " + dataBR(form.data) + " guardado no histórico deste aparelho"
-        : "Plantão de " + dataBR(form.data) + " está fora dos últimos 30 dias e não fica no histórico — baixe o PDF para guardar";
+      : "Plantão de " + dataBR(form.data) + " guardado no histórico deste aparelho por 30 dias";
   });
 
   /* Espelho de impressão de campo de uma linha: no PDF o texto quebra de
@@ -1986,7 +2062,8 @@
     espelho.textContent = inp.value || "";
   }
   function prepararImpressao() {
-    if (document.body.dataset.aba !== "livro") return;
+    /* Na aba Histórico, Ctrl+P imprime o Livro (nunca folha em branco) */
+    if (document.body.dataset.aba === "ptr") return;
     salvarAgora();
     var pagina = $("pagina-livro");
     pagina.querySelectorAll("textarea.entrada").forEach(function (ta) {
@@ -2073,24 +2150,26 @@
     try { localStorage.setItem(chave, JSON.stringify(valor)); return true; } catch (e) { return false; }
   }
 
-  /* Histórico guardado por 30 dias: registro com mais de 30 dias (pela
-     data do plantão/PTR ou por quando foi guardado, no id) sai sozinho;
-     dentro de 30 dias fica. */
+  /* Histórico guardado por 30 dias: o prazo conta do mais recente entre
+     a data do plantão/PTR e o dia em que foi guardado (id). Assim, guardar
+     ou duplicar um registro antigo o mantém por 30 dias, e um plantão
+     preparado com antecedência não sai antes de completar 30 dias dele. */
   function registroRecentePtr(h) {
     var agora = new Date();
     var hojeMs = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+    var referencia = null;
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((h.form && h.form.data) || "");
-    if (m) {
-      var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
-      if (Math.round((hojeMs - d) / 86400000) > 30) return false;
-    }
+    if (m) referencia = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
     var id = Number(h.id);
     if (isFinite(id) && id > 0) {
-      var salvoMs = id / 1000;
-      if (salvoMs > 1577836800000 && salvoMs < agora.getTime() + 86400000 &&
-          Math.floor((agora.getTime() - salvoMs) / 86400000) > 30) return false;
+      var salvo = new Date(id / 1000);
+      if (salvo.getTime() > 1577836800000 && salvo.getTime() < agora.getTime() + 86400000) {
+        var salvoMs = new Date(salvo.getFullYear(), salvo.getMonth(), salvo.getDate()).getTime();
+        if (referencia === null || salvoMs > referencia) referencia = salvoMs;
+      }
     }
-    return true;
+    if (referencia === null) return true;
+    return Math.round((hojeMs - referencia) / 86400000) <= 30;
   }
 
   function limparHistoricoAntigoPtr() {
@@ -2117,7 +2196,12 @@
       if (typeof raw[k] === "string") f[k] = raw[k];
     });
     f.teoria = !!raw.teoria; f.pratica = !!raw.pratica;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.data)) f.data = hoje();
+    var mData = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f.data);
+    var dData = mData ? new Date(Number(mData[1]), Number(mData[2]) - 1, Number(mData[3])) : null;
+    if (!dData || dData.getFullYear() !== Number(mData[1]) ||
+        dData.getMonth() + 1 !== Number(mData[2]) || dData.getDate() !== Number(mData[3])) f.data = hoje();
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.horaInicio)) f.horaInicio = "";
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.horaFim)) f.horaFim = "";
     if (!ESCALAS.some(function (o) { return o.valor === f.escala; })) f.escala = "";
     if (!EQUIPES_PTR.some(function (o) { return o.valor === f.equipe; })) f.equipe = "";
     if (Array.isArray(raw.bas)) {
@@ -2164,6 +2248,9 @@
 
   /* ---------- Abas ---------- */
   function trocarAba(aba) {
+    /* Salva os dois documentos antes de trocar: nada fica só na tela */
+    window.dispatchEvent(new Event("guardar-automatico"));
+    salvarPtrAgora();
     document.body.dataset.aba = aba;
     $("pagina-livro").hidden = aba !== "livro";
     $("pagina-ptr").hidden = aba !== "ptr";
@@ -2180,15 +2267,19 @@
     $("btn-imprimir").style.display = semDocumento ? "none" : "";
     document.querySelector(".dica").style.display = semDocumento ? "none" : "";
     if (aba === "ptr") {
-      statusPtr("PTR-BA — preenchimento salvo automaticamente neste aparelho");
+      statusPtr(salvarPtrAgora()
+        ? "PTR-BA — preenchimento salvo automaticamente neste aparelho"
+        : "Não foi possível salvar o PTR (memória cheia? remova uma foto)");
       document.title = "PTR-BA SESCINC – SBPS";
+      requestAnimationFrame(ajustarTextosPtr);
     } else if (aba === "historico") {
       renderHistoricoPtr();
-      statusPtr("Histórico do Livro e do PTR — últimos 30 dias, neste aparelho");
+      statusPtr("Histórico do Livro e do PTR — guardado por 30 dias neste aparelho");
       document.title = "Histórico SESCINC – SBPS";
     } else {
       statusPtr("Preenchimento salvo automaticamente neste aparelho");
       document.title = "Livro de Serviço SESCINC – SBPS";
+      window.dispatchEvent(new Event("mostrar-livro"));
     }
     window.scrollTo({ top: 0 });
   }
@@ -2285,9 +2376,18 @@
       : '<span class="vazio">Sem assinatura ainda</span>';
     $("ptr-gerente-limpar").style.display = ptr.gerenteAssinatura ? "" : "none";
   }
+  function ajustarTextosPtr() {
+    [$("ptr-assunto"), $("ptr-obs")].forEach(function (ta) {
+      if (!ta || ta.offsetParent === null) return;
+      ta.style.height = "auto";
+      ta.style.height = Math.max(84, ta.scrollHeight) + "px";
+    });
+  }
+  window.addEventListener("resize", ajustarTextosPtr);
   function renderTextosPtr() {
     $("ptr-assunto").value = ptr.assunto || "";
     $("ptr-obs").value = ptr.obs || "";
+    ajustarTextosPtr();
   }
 
   /* ---------- Histórico PTR ---------- */
@@ -2311,9 +2411,11 @@
     var equipe = nomeEquipePtr(f);
     var horario = (f.horaInicio || "") + (f.horaFim ? " às " + f.horaFim : "");
     var tipo = [f.teoria ? "Teoria" : "", f.pratica ? "Prática" : ""].filter(Boolean).join(" + ");
+    var assunto = String(f.assunto || "").replace(/\s+/g, " ").trim();
+    if (assunto.length > 110) assunto = assunto.slice(0, 110).trim() + "…";
     return {
       titulo: dataBR(f.data) + (equipe ? " — Equipe " + equipe : ""),
-      sub: [diaSemana(f.data), horario, tipo, f.assunto].filter(Boolean).join(" · ")
+      sub: [diaSemana(f.data), horario, tipo, assunto].filter(Boolean).join(" · ")
     };
   }
   function histCorrespondePtr(h) {
@@ -2414,8 +2516,8 @@
     else if (t.id === "ptr-equipe-livre") ptr.equipeLivre = t.value;
     else if (t.id === "ptr-hora-inicio") ptr.horaInicio = t.value;
     else if (t.id === "ptr-hora-fim") ptr.horaFim = t.value;
-    else if (t.id === "ptr-assunto") ptr.assunto = t.value;
-    else if (t.id === "ptr-obs") ptr.obs = t.value;
+    else if (t.id === "ptr-assunto") { ptr.assunto = t.value; ajustarTextosPtr(); }
+    else if (t.id === "ptr-obs") { ptr.obs = t.value; ajustarTextosPtr(); }
     else if (t.id === "ptr-responsavel-nome") ptr.responsavelNome = t.value;
     else if (t.id === "ptr-gerente-nome") ptr.gerenteNome = t.value;
     else if (t.dataset.ptrNome !== undefined) ptr.bas[Number(t.dataset.ptrNome)].nome = t.value;
@@ -2526,8 +2628,16 @@
 
   /* Foto: reduz/comprime para caber no salvamento do aparelho */
   function processarFotoPtr(idx, arquivo) {
+    if (/heic|heif/i.test(arquivo.type || "") || /\.(heic|heif)$/i.test(arquivo.name || "")) {
+      statusPtr("Foto HEIC não abre aqui. Escolha a mesma foto em JPG (no iPhone: Ajustes > Câmera > Formatos > Mais compatível).");
+      return;
+    }
     if (arquivo.type && arquivo.type.indexOf("image/") !== 0) {
       statusPtr("Esse arquivo não é uma imagem. Escolha uma foto.");
+      return;
+    }
+    if (arquivo.size > 25 * 1024 * 1024) {
+      statusPtr("Foto muito grande para preparar aqui. Escolha uma foto menor.");
       return;
     }
     statusPtr("Preparando a foto " + (idx + 1) + "…");
@@ -2537,14 +2647,17 @@
       var img = new Image();
       img.onerror = function () { statusPtr("Não foi possível ler essa foto. Tente outra."); };
       img.onload = function () {
-        var escala = Math.min(1, 1280 / img.width, 1280 / img.height);
+        if (!img.width || !img.height) { statusPtr("Não foi possível ler essa foto. Tente outra."); return; }
+        /* 1024px já sai nítido no molde do PDF e ocupa bem menos da
+           memória do aparelho (histórico de 30 dias com fotos) */
+        var escala = Math.min(1, 1024 / img.width, 1024 / img.height);
         var c = document.createElement("canvas");
         c.width = Math.max(1, Math.round(img.width * escala));
         c.height = Math.max(1, Math.round(img.height * escala));
         var cx = c.getContext("2d");
         cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
         cx.drawImage(img, 0, 0, c.width, c.height);
-        ptr.fotos[idx].imagem = c.toDataURL("image/jpeg", 0.82);
+        ptr.fotos[idx].imagem = c.toDataURL("image/jpeg", 0.8);
         renderFotosPtr();
         if (salvarPtrAgora()) {
           statusPtr("Foto " + (idx + 1) + " adicionada e salva neste aparelho");
@@ -2668,6 +2781,14 @@
     var aoSalvar = aoSalvarImagemPtr;
     aoSalvarImagemPtr = null;
     if (!arquivo || !aoSalvar) return;
+    if (/heic|heif/i.test(arquivo.type || "") || /\.(heic|heif)$/i.test(arquivo.name || "")) {
+      statusPtr("Imagem HEIC não abre aqui. Escolha a assinatura em JPG ou PNG.");
+      return;
+    }
+    if (arquivo.type && arquivo.type.indexOf("image/") !== 0) {
+      statusPtr("Esse arquivo não é uma imagem. Escolha uma imagem de assinatura.");
+      return;
+    }
     var leitor = new FileReader();
     leitor.onerror = function () {
       statusPtr("Não foi possível ler essa imagem de assinatura. Tente outra.");
@@ -2678,14 +2799,7 @@
         statusPtr("Não foi possível ler essa imagem de assinatura. Tente outra.");
       };
       img.onload = function () {
-        var escala = Math.min(1, 800 / img.width, 320 / img.height);
-        var c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(img.width * escala));
-        c.height = Math.max(1, Math.round(img.height * escala));
-        var cx = c.getContext("2d");
-        cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
-        cx.drawImage(img, 0, 0, c.width, c.height);
-        aoSalvar(c.toDataURL("image/jpeg", 0.88));
+        aoSalvar(window.prepararImagemAssinatura(img));
       };
       img.src = leitor.result;
     };
@@ -2758,9 +2872,7 @@
     renderHistoricoPtr();
     statusPtr(!ok
       ? "Não foi possível guardar o PTR (memória cheia? as fotos ocupam espaço)"
-      : registroRecentePtr({ id: ptr._histId, form: ptr })
-        ? "PTR de " + dataBR(ptr.data) + " guardado no histórico deste aparelho"
-        : "PTR de " + dataBR(ptr.data) + " está fora dos últimos 30 dias e não fica no histórico — baixe o PDF para guardar");
+      : "PTR de " + dataBR(ptr.data) + " guardado no histórico deste aparelho por 30 dias");
   });
 
   function prepararImpressaoPtr() {
@@ -2811,6 +2923,20 @@
   }
   $("btn-pdf").addEventListener("click", imprimirPtr);
   $("btn-imprimir").addEventListener("click", imprimirPtr);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Tab") return;
+    var fundo = document.querySelector(".modal-fundo.aberto");
+    if (!fundo) return;
+    var focaveis = fundo.querySelectorAll("button:not([disabled]), canvas, [tabindex]");
+    if (!focaveis.length) return;
+    var primeiro = focaveis[0], ultimo = focaveis[focaveis.length - 1];
+    if (e.shiftKey && (document.activeElement === primeiro || !fundo.contains(document.activeElement))) {
+      e.preventDefault(); ultimo.focus();
+    } else if (!e.shiftKey && (document.activeElement === ultimo || !fundo.contains(document.activeElement))) {
+      e.preventDefault(); primeiro.focus();
+    }
+  });
 
   renderTudoPtr();
 })();

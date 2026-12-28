@@ -973,7 +973,7 @@ window.SESCINC_LOGIN_ATIVO = false;
 <header class="toolbar no-print">
   <div class="linha">
     <div class="titulo">Livro de Serviço SESCINC – SBPS
-      <small id="status-salvo">Ao preencher, salva automaticamente e já fica no histórico (30 dias)</small>
+      <small id="status-salvo">Nomes guardados por equipe — ao fechar e abrir, o Livro vem limpo, só com os nomes da equipe</small>
     </div>
     <div class="acoes">
       <button type="button" class="btn" id="btn-novo">Novo plantão</button>
@@ -988,7 +988,7 @@ window.SESCINC_LOGIN_ATIVO = false;
     <button type="button" class="aba aba-pequena" id="aba-historico" role="tab" aria-selected="false" aria-controls="pagina-historico">Histórico</button>
   </nav>
   <div class="toolbar-ajuda">
-    <p class="dica" id="dica-pdf">“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4). Toda alteração já salva automaticamente no histórico deste aparelho.</p>
+    <p class="dica" id="dica-pdf">“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro, só os nomes de cada equipe ficam guardados — ao fechar e abrir, o resto vem limpo e o plantão preenchido fica no histórico (30 dias).</p>
     <p class="dica" id="sync-status" role="status">Sem login por enquanto — salvo só neste aparelho; não sincroniza entre celular e computador.</p>
   </div>
 </header>
@@ -1227,7 +1227,7 @@ window.SESCINC_LOGIN_ATIVO = false;
 <section class="historico no-print" id="painel-historico" aria-label="Histórico de plantões">
   <div class="caixa">
     <h2>Histórico de plantões</h2>
-    <p id="hist-desc-livro">Plantões deste aparelho/navegador. Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro.</p>
+    <p id="hist-desc-livro">Plantões deste aparelho/navegador. Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar. Ao fechar e abrir de novo, o Livro abre limpo, só com os nomes da última equipe; o plantão preenchido continua aqui para abrir. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro.</p>
     <p class="hist-aviso">Cada plantão fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca" placeholder="Buscar por data, equipe ou nome…" aria-label="Buscar no histórico" autocomplete="off" />
@@ -1345,6 +1345,7 @@ window.SESCINC_LOGIN_ATIVO = false;
   "use strict";
   var CHAVE_ATUAL = "livroSescincSbps.atual.v1";
   var CHAVE_HIST = "livroSescincSbps.historico.v1";
+  var CHAVE_NOMES = "livroSescincSbps.nomesEquipes.v1";
 
   var TURNOS = [
     { valor: "07:00 às 19:00", rotulo: "07:00 às 19:00" },
@@ -1533,6 +1534,114 @@ window.SESCINC_LOGIN_ATIVO = false;
     if (historico.length !== antes) gravarLocal(CHAVE_HIST, historico);
   }
 
+  /* ---------- Nomes guardados por equipe ----------
+     Só os nomes da guarnição ficam guardados, separados por equipe
+     (Alfa, Bravo, Charlie e Delta), junto com a última equipe usada.
+     Ao fechar e abrir de novo, o Livro abre limpo — turno, atividades,
+     ocorrências, KM, conferência, assinatura, tudo em branco — e só
+     os nomes da última equipe já vêm preenchidos nas funções. Trocar
+     de equipe troca os nomes na hora. O plantão já preenchido não se
+     perde: ele continua no histórico (30 dias) para abrir de novo. */
+  var EQUIPES_PADRAO = ["Alfa", "Bravo", "Charlie", "Delta"];
+  function equipePadraoDe(f) {
+    if (!f || typeof f !== "object") return "";
+    var nome = String(f.equipe === "livre" ? (f.equipeLivre || "") : (f.equipe || "")).trim().toLowerCase();
+    for (var i = 0; i < EQUIPES_PADRAO.length; i++) {
+      if (EQUIPES_PADRAO[i].toLowerCase() === nome) return EQUIPES_PADRAO[i];
+    }
+    return "";
+  }
+  function nomesVazios() {
+    var out = {};
+    GRUPOS.forEach(function (g) {
+      out[g.chave] = g.funcoes.map(function () { return ""; });
+    });
+    return out;
+  }
+  function extrairNomes(f) {
+    var out = nomesVazios();
+    if (!f || typeof f !== "object") return out;
+    GRUPOS.forEach(function (g) {
+      var lista = Array.isArray(f[g.chave]) ? f[g.chave] : [];
+      g.funcoes.forEach(function (_, i) {
+        var item = lista[i];
+        var nome = typeof item === "string" ? item : (item && typeof item.nome === "string" ? item.nome : "");
+        out[g.chave][i] = nome;
+      });
+    });
+    return out;
+  }
+  function temAlgumNome(nomes) {
+    return GRUPOS.some(function (g) {
+      return (nomes[g.chave] || []).some(function (n) { return String(n || "").trim(); });
+    });
+  }
+  function normalizarNomesEquipes(raw) {
+    var out = { ultimaEquipe: "", equipes: {} };
+    EQUIPES_PADRAO.forEach(function (eq) { out.equipes[eq] = nomesVazios(); });
+    if (!raw || typeof raw !== "object") return out;
+    if (EQUIPES_PADRAO.indexOf(raw.ultimaEquipe) !== -1) out.ultimaEquipe = raw.ultimaEquipe;
+    var origem = raw.equipes && typeof raw.equipes === "object" ? raw.equipes : {};
+    EQUIPES_PADRAO.forEach(function (eq) {
+      out.equipes[eq] = extrairNomes(origem[eq]);
+    });
+    return out;
+  }
+  function gravarNomesEquipes() {
+    gravarLocal(CHAVE_NOMES, nomesEquipes);
+  }
+  /* Primeira vez com esta regra: aproveita os nomes que já estão no
+     plantão aberto e no histórico, equipe por equipe, para ninguém
+     precisar digitar tudo de novo. Depois disso vale só o cadastro. */
+  function carregarNomesEquipes(salvoLocal, estadoInicial, historico) {
+    var guardado = lerLocal(CHAVE_NOMES);
+    if (guardado && typeof guardado === "object") return normalizarNomesEquipes(guardado);
+    var out = normalizarNomesEquipes(null);
+    function aproveitar(f) {
+      var eq = equipePadraoDe(f);
+      if (!eq) return;
+      var nomes = extrairNomes(f);
+      GRUPOS.forEach(function (g) {
+        g.funcoes.forEach(function (_, i) {
+          if (String(nomes[g.chave][i] || "").trim()) out.equipes[eq][g.chave][i] = nomes[g.chave][i];
+        });
+      });
+    }
+    (historico || []).slice().reverse().forEach(function (h) { aproveitar(h && h.form); });
+    aproveitar(estadoInicial);
+    aproveitar(salvoLocal);
+    out.ultimaEquipe = equipePadraoDe(salvoLocal) || equipePadraoDe(estadoInicial) ||
+      (historico && historico.length ? equipePadraoDe(historico[0].form) : "");
+    return out;
+  }
+  function aplicarNomes(f, nomes) {
+    GRUPOS.forEach(function (g) {
+      f[g.chave] = g.funcoes.map(function (_, i) {
+        return { nome: (nomes && nomes[g.chave] && nomes[g.chave][i]) || "" };
+      });
+    });
+  }
+  /* Livro limpo de abertura: data de hoje, CAT padrão e só a equipe
+     (a última usada) com os nomes dela já nas funções. */
+  function livroLimpoComNomes(equipe) {
+    var f = emBranco();
+    f._histModelo = true;
+    if (EQUIPES_PADRAO.indexOf(equipe) !== -1) {
+      f.equipe = equipe;
+      aplicarNomes(f, nomesEquipes.equipes[equipe]);
+    }
+    return f;
+  }
+  /* Digitar/corrigir um nome com uma equipe selecionada já atualiza o
+     cadastro daquela equipe na hora, sem esperar o salvamento. */
+  function atualizarNomeDaEquipe(grupo, indice, valor) {
+    var eq = equipePadraoDe(form);
+    if (!eq || !nomesEquipes.equipes[eq][grupo]) return;
+    nomesEquipes.equipes[eq][grupo][indice] = valor;
+    nomesEquipes.ultimaEquipe = eq;
+    gravarNomesEquipes();
+  }
+
   var estadoInicial = null;
   try {
     var txt = document.getElementById("estado-inicial").textContent.trim();
@@ -1542,7 +1651,8 @@ window.SESCINC_LOGIN_ATIVO = false;
   var salvoLocal = lerLocal(CHAVE_ATUAL);
   var usarEmbutido = estadoInicial && estadoInicial._arquivoId &&
     (!salvoLocal || salvoLocal._arquivoId !== estadoInicial._arquivoId);
-  var form = normalizar(usarEmbutido ? estadoInicial : (salvoLocal || estadoInicial));
+  var nomesEquipes = normalizarNomesEquipes(null);
+  var form = emBranco();
   var historico = lerLocal(CHAVE_HIST);
   if (!Array.isArray(historico)) historico = [];
   historico = historico.filter(function (h) { return h && h.form && typeof h.form === "object"; });
@@ -1566,6 +1676,16 @@ window.SESCINC_LOGIN_ATIVO = false;
   });
   limparHistoricoAntigo();
   if (historico.length) gravarLocal(CHAVE_HIST, historico);
+
+  nomesEquipes = carregarNomesEquipes(salvoLocal, estadoInicial, historico);
+  gravarNomesEquipes();
+  /* Abertura do Livro: limpo, só com os nomes da última equipe, mesmo
+     que o aparelho tenha um plantão preenchido guardado — ele continua
+     no histórico para abrir de novo. A única exceção é um arquivo com
+     um livro embutido ainda não aberto neste aparelho: ele mostra o
+     conteúdo dele na primeira abertura e limpa nas seguintes. */
+  form = usarEmbutido ? normalizar(estadoInicial)
+    : livroLimpoComNomes(nomesEquipes.ultimaEquipe);
 
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) {
@@ -1597,14 +1717,12 @@ window.SESCINC_LOGIN_ATIVO = false;
      (só os nomes mantidos, até a primeira edição) e o plantão que a pessoa
      excluiu do histórico estando aberto (_histIgnorar). */
   function temConteudoLivro(f) {
-    if (f.turno || f.turnoLivre || f.equipe || f.equipeLivre || f.conferencia ||
+    /* Equipe e nomes sozinhos não são um plantão: são o cadastro que
+       abre limpo a cada vez. O registro no histórico nasce quando algo
+       do plantão é preenchido (turno, atividades, KM etc.). */
+    if (f.turno || f.turnoLivre || f.conferencia ||
         String(f.atividades || "").trim() || f.testeAlarme || f.testeHora ||
         String(f.testeObs || "").trim()) return true;
-    var achou = false;
-    GRUPOS.forEach(function (g) {
-      (f[g.chave] || []).forEach(function (p) { if (p && String(p.nome || "").trim()) achou = true; });
-    });
-    if (achou) return true;
     if ((f.ocorrencias || []).some(function (oc) {
       return oc && (oc.hora || String(oc.texto || "").trim());
     })) return true;
@@ -1792,6 +1910,24 @@ window.SESCINC_LOGIN_ATIVO = false;
     if (!e.detail || e.detail.tipo !== "livro") return;
     var lido = lerLocal(CHAVE_HIST);
     if (Array.isArray(lido)) historico = lido;
+    var semCadastro = EQUIPES_PADRAO.every(function (eq) {
+      return !temAlgumNome(nomesEquipes.equipes[eq]);
+    });
+    if (semCadastro && historico.length) {
+      historico.slice().reverse().forEach(function (h) {
+        var eq = equipePadraoDe(h && h.form);
+        if (!eq) return;
+        var nomes = extrairNomes(h.form);
+        GRUPOS.forEach(function (g) {
+          g.funcoes.forEach(function (_, i) {
+            if (String(nomes[g.chave][i] || "").trim()) nomesEquipes.equipes[eq][g.chave][i] = nomes[g.chave][i];
+          });
+        });
+      });
+      var eqAtual = equipePadraoDe(form);
+      if (form._histModelo && eqAtual) aplicarNomes(form, nomesEquipes.equipes[eqAtual]);
+      gravarNomesEquipes();
+    }
     renderHistorico(); renderGuarnicao();
     tentarAdotarVersaoNovaLivro();
   });
@@ -1802,6 +1938,14 @@ window.SESCINC_LOGIN_ATIVO = false;
   window.addEventListener("storage", function (e) {
     if (e.key === CHAVE_HIST) {
       window.dispatchEvent(new CustomEvent("sync-recarregar", { detail: { tipo: "livro" } }));
+    }
+    if (e.key === CHAVE_NOMES) {
+      nomesEquipes = normalizarNomesEquipes(lerLocal(CHAVE_NOMES));
+      var eq = equipePadraoDe(form);
+      if (form._histModelo && eq) {
+        aplicarNomes(form, nomesEquipes.equipes[eq]);
+        renderGuarnicao();
+      }
     }
   });
   document.addEventListener("visibilitychange", function () { if (document.hidden) salvarAgora(false); });
@@ -1820,6 +1964,10 @@ window.SESCINC_LOGIN_ATIVO = false;
         ? (window.SESCINC_LOGIN_ATIVO === false
           ? "Não foi possível salvar neste aparelho (memória cheia?) — salve em PDF agora para não perder"
           : "Não foi possível salvar neste aparelho (memória cheia?) — confira o status de sincronização acima")
+        : form._histModelo
+          ? "Livro limpo" + (equipePadraoDe(form)
+            ? " — só os nomes da equipe " + equipePadraoDe(form) + " guardados"
+            : " — os nomes de cada equipe ficam guardados ao selecionar a equipe")
         : "Salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" +
           String(agora.getMinutes()).padStart(2, "0") + ":" +
           String(agora.getSeconds()).padStart(2, "0") +
@@ -2170,6 +2318,7 @@ window.SESCINC_LOGIN_ATIVO = false;
     else if (t.dataset.pessoa) {
       var p = t.dataset.pessoa.split(":");
       form[p[0]][Number(p[1])][p[2]] = t.value;
+      atualizarNomeDaEquipe(p[0], Number(p[1]), t.value);
     } else if (t.dataset.oc) {
       var o = t.dataset.oc.split(":");
       form.ocorrencias[Number(o[0])][o[1]] = t.value;
@@ -2218,6 +2367,7 @@ window.SESCINC_LOGIN_ATIVO = false;
     if (t.dataset && t.dataset.pessoa) {
       var p = t.dataset.pessoa.split(":");
       form[p[0]][Number(p[1])][p[2]] = t.value;
+      atualizarNomeDaEquipe(p[0], Number(p[1]), t.value);
       salvar();
     }
   });
@@ -2236,12 +2386,38 @@ window.SESCINC_LOGIN_ATIVO = false;
     var d = t.dataset;
     if (d.chip) {
       var atual = form[d.chip];
-      form[d.chip] = atual === d.valor ? "" : d.valor;
-      if (d.chip === "conferencia") {
-        form.atividades = transformarAtalhos(form.atividades, form.conferencia === "com");
+      if (d.chip === "equipe") {
+        /* Trocar de equipe troca os nomes: guarda os da equipe que sai
+           no cadastro dela e traz os da equipe que entra. Sem equipe
+           (ou "Outra"), os nomes saem da tela — os das equipes padrão
+           continuam guardados e voltam ao selecionar a equipe. */
+        var destino = atual === d.valor ? "" : d.valor;
+        var anteriorPadrao = equipePadraoDe(form);
+        form.equipe = destino;
+        if (EQUIPES_PADRAO.indexOf(destino) !== -1) {
+          /* Nomes digitados antes de escolher a equipe não se perdem:
+             se aquela equipe ainda não tem cadastro, eles viram o dela. */
+          if (!anteriorPadrao && !temAlgumNome(nomesEquipes.equipes[destino]) &&
+              temAlgumNome(extrairNomes(form))) {
+            nomesEquipes.equipes[destino] = extrairNomes(form);
+          }
+          aplicarNomes(form, nomesEquipes.equipes[destino]);
+          nomesEquipes.ultimaEquipe = destino;
+        } else {
+          aplicarNomes(form, nomesVazios());
+          nomesEquipes.ultimaEquipe = "";
+          if (destino === "livre") form.equipeLivre = "";
+        }
+        gravarNomesEquipes();
+        renderTopo(); renderGuarnicao();
+      } else {
+        form[d.chip] = atual === d.valor ? "" : d.valor;
+        if (d.chip === "conferencia") {
+          form.atividades = transformarAtalhos(form.atividades, form.conferencia === "com");
+        }
+        if (d.chip === "turno") renderTopo();
+        else if (d.chip === "conferencia" || d.chip === "testeAlarme") renderAtividades();
       }
-      if (d.chip === "turno" || d.chip === "equipe") renderTopo();
-      else if (d.chip === "conferencia" || d.chip === "testeAlarme") renderAtividades();
       salvar();
       refocar(e, '[data-chip="' + d.chip + '"][data-valor="' + d.valor + '"]');
     } else if (d.atalho) {
@@ -2536,20 +2712,26 @@ window.SESCINC_LOGIN_ATIVO = false;
   $("btn-novo").addEventListener("click", function () {
     if (document.body.dataset.aba !== "livro") return;
     salvarAgora(false);
+    var equipeAtual = equipePadraoDe(form);
     confirmar("Novo plantão",
-      "Começar um livro em branco para o próximo plantão? Os nomes são mantidos; o resto abre em branco." +
+      "Começar um livro em branco para o próximo plantão? " +
+      (equipeAtual
+        ? "Ficam só os nomes da equipe " + equipeAtual + "; o resto abre em branco."
+        : "Os nomes da tela são mantidos; o resto abre em branco.") +
       (form._histId ? " O plantão atual já está no histórico." : ""),
       "Começar em branco", function () {
         var anterior = form;
-        form = emBranco();
-        // Mantém os nomes como sugestão, mas abre em branco. É só um modelo:
-        // entra no histórico na primeira edição, não agora.
-        form._histModelo = true;
-        GRUPOS.forEach(function (g) {
-          form[g.chave] = (anterior[g.chave] || []).slice(0, g.funcoes.length)
-            .map(function (p) { return { nome: p.nome }; });
-          while (form[g.chave].length < g.funcoes.length) form[g.chave].push({ nome: "" });
-        });
+        if (equipeAtual) {
+          nomesEquipes.ultimaEquipe = equipeAtual;
+          gravarNomesEquipes();
+          form = livroLimpoComNomes(equipeAtual);
+        } else {
+          form = emBranco();
+          form._histModelo = true;
+          form.equipe = anterior.equipe;
+          form.equipeLivre = anterior.equipeLivre;
+          aplicarNomes(form, extrairNomes(anterior));
+        }
         renderTudo(); salvar(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
@@ -2623,7 +2805,9 @@ window.SESCINC_LOGIN_ATIVO = false;
   $("btn-imprimir").addEventListener("click", imprimir);
 
   renderTudo();
-  /* Plantão já preenchido de antes entra no histórico ao abrir a página */
+  /* Grava o livro limpo de abertura (só equipe e nomes) por cima do
+     plantão que estava guardado aberto: fechar e reabrir sempre limpa
+     o resto. Arquivo com livro embutido entra no histórico aqui. */
   salvar(false);
 })();
 </script>
@@ -3040,7 +3224,7 @@ window.SESCINC_LOGIN_ATIVO = false;
       statusPtr("Histórico do Livro e do PTR — guardado por 30 dias neste aparelho");
       document.title = "Histórico SESCINC – SBPS";
     } else {
-      statusPtr("Ao preencher, salva automaticamente e já fica no histórico (30 dias)");
+      statusPtr("Nomes guardados por equipe — ao fechar e abrir, o Livro vem limpo, só com os nomes da equipe");
       document.title = "Livro de Serviço SESCINC – SBPS";
       window.dispatchEvent(new Event("mostrar-livro"));
     }
@@ -3928,8 +4112,8 @@ window.SESCINC_LOGIN_ATIVO = false;
     $("btn-sync").hidden = !LOGIN_ATIVO;
     var dicaPdf = $("dica-pdf");
     if (dicaPdf) dicaPdf.innerHTML = LOGIN_ATIVO
-      ? "“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4). Toda alteração já salva no histórico e sincroniza automaticamente com a sua conta."
-      : "“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4). Toda alteração já salva automaticamente no histórico deste aparelho.";
+      ? "“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro, só os nomes de cada equipe ficam guardados — ao fechar e abrir, o resto vem limpo e o plantão preenchido fica no histórico, sincronizado com a sua conta."
+      : "“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro, só os nomes de cada equipe ficam guardados — ao fechar e abrir, o resto vem limpo e o plantão preenchido fica no histórico (30 dias).";
     var offline = $("entrar-offline");
     if (offline) offline.hidden = !!sessao || navigator.onLine !== false;
     var btn = $("btn-sync");

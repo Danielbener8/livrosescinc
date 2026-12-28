@@ -67,6 +67,7 @@
   .hist-item .btn-mini { flex: 0 0 auto; }
   .hist-item .info b { color: #1d2c63; }
   .hist-item .info small { display: block; color: #555; }
+  .hist-item .info small.hist-atualizado { color: #24377e; font-weight: bold; margin-top: 2px; }
   .btn-mini {
     min-height: 40px; padding: 6px 12px; border-radius: 7px; font-size: 13.5px; font-weight: bold;
     border: 2px solid #24377e; background: #fff; color: #24377e;
@@ -1180,7 +1181,7 @@
 <section class="historico no-print" id="painel-historico" aria-label="Histórico de plantões">
   <div class="caixa">
     <h2>Histórico de plantões</h2>
-    <p id="hist-desc-livro">Plantões deste aparelho/navegador. Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar.</p>
+    <p id="hist-desc-livro">Plantões deste aparelho/navegador. Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro.</p>
     <p class="hist-aviso">Cada plantão fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca" placeholder="Buscar por data, equipe ou nome…" aria-label="Buscar no histórico" autocomplete="off" />
@@ -1193,7 +1194,7 @@
 <section class="historico no-print" id="painel-historico-ptr" aria-label="Histórico de PTR">
   <div class="caixa">
     <h2>Histórico de PTR-BA</h2>
-    <p id="hist-desc-ptr">Treinamentos deste aparelho/navegador. Ao preencher o PTR, ele entra aqui automaticamente e vai sendo atualizado — não precisa guardar.</p>
+    <p id="hist-desc-ptr">Treinamentos deste aparelho/navegador. Ao preencher o PTR, ele entra aqui automaticamente e vai sendo atualizado — não precisa guardar. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro.</p>
     <p class="hist-aviso">Cada PTR fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca-ptr" placeholder="Buscar por data, equipe, assunto ou nome…" aria-label="Buscar no histórico do PTR" autocomplete="off" />
@@ -1442,6 +1443,12 @@
       delete f[s.chave].nada;
       if (typeof f[s.chave].texto !== "string") f[s.chave].texto = "";
     });
+    /* _histAtualizadoEm: horário da versão do histórico que está aberta
+       na tela. É o que impede uma tela velha (sem a alteração feita no
+       outro aparelho) de salvar por cima da versão mais nova. */
+    if (typeof f._histAtualizadoEm !== "number" || !isFinite(f._histAtualizadoEm)) {
+      delete f._histAtualizadoEm;
+    }
     return f;
   }
 
@@ -1565,7 +1572,38 @@
       return a && (String(a.nome || "").trim() || a.imagem);
     });
   }
-  function sincronizarHistorico(edicao) {
+  var avisoMergeLivro = "";
+  function imagensLivro(f) {
+    return ((f && f.assinaturas) || []).filter(function (a) { return a && a.imagem; }).length;
+  }
+  function copiaSemMetaLivro(f) {
+    var c = JSON.parse(JSON.stringify(f));
+    delete c._histModelo; delete c._histIgnorar; delete c._histAtualizadoEm;
+    return c;
+  }
+  /* A tela aberta está velha quando o histórico já tem uma versão mais
+     nova do MESMO registro (ex.: baixada da conta, feita no celular).
+     Salvar a tela velha por cima apagava a alteração do outro aparelho:
+     por isso ela nunca sobrescreve — adota a versão nova (sem edição)
+     ou mantém a imagem dela (com edição). */
+  function versaoAbertaDesatualizadaLivro(existente, copia) {
+    if (!existente) return false;
+    if (JSON.stringify(existente.form) === JSON.stringify(copia)) return false;
+    if (typeof form._histAtualizadoEm === "number") {
+      return (existente.atualizadoEm || 0) > form._histAtualizadoEm;
+    }
+    /* Registro aberto de antes desta proteção: se o histórico tem imagem
+       que a tela não tem, o histórico é a versão mais nova. */
+    return imagensLivro(existente.form) > imagensLivro(copia);
+  }
+  function adotarVersaoHistoricoLivro(existente) {
+    form = normalizar(JSON.parse(JSON.stringify(existente.form)));
+    form._histId = existente.id;
+    form._histAtualizadoEm = existente.atualizadoEm || 0;
+    delete form._histModelo; delete form._histIgnorar;
+    renderTudo();
+  }
+  function sincronizarHistorico(edicao, imediato) {
     if (form._histIgnorar || form._histModelo) return true;
     var existente = form._histId
       ? historico.filter(function (h) { return h.id === form._histId; })[0] : null;
@@ -1576,37 +1614,65 @@
       if (!temConteudoLivro(form)) return true;
       /* Se já existe um registro idêntico (ex.: vínculo perdido), adota ele
          em vez de criar outro igual. */
-      var semId = JSON.parse(JSON.stringify(form));
-      delete semId._histModelo; delete semId._histIgnorar;
+      var semId = copiaSemMetaLivro(form);
       var igual = historico.filter(function (h) {
-        var hf = JSON.parse(JSON.stringify(h.form));
-        delete hf._histId; delete hf._histModelo; delete hf._histIgnorar;
+        var hf = copiaSemMetaLivro(h.form);
+        delete hf._histId;
         return JSON.stringify(hf) === JSON.stringify(semId);
       })[0];
       if (igual) { form._histId = igual.id; existente = igual; }
     }
     if (!form._histId) form._histId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
-    var copia = JSON.parse(JSON.stringify(form));
-    delete copia._histModelo; delete copia._histIgnorar;
+    var copia = copiaSemMetaLivro(form);
+    copia._histId = form._histId;
     if (existente && JSON.stringify(existente.form) === JSON.stringify(copia)) {
+      form._histAtualizadoEm = existente.atualizadoEm || form._histAtualizadoEm || 0;
       /* Mesmo sem mudança, avisa: se este registro ainda não subiu
          (ex.: foi criado antes da sincronização automática), ele sobe agora. */
       window.dispatchEvent(new CustomEvent("registro-alterado", {
-        detail: { tipo: "livro", registro: existente }
+        detail: { tipo: "livro", registro: existente, imediato: !!imediato }
       }));
       return true;
     }
+    if (versaoAbertaDesatualizadaLivro(existente, copia)) {
+      if (!edicao) {
+        /* Só trocar de aba/abrir o histórico/fechar não pode apagar a
+           versão nova: a tela passa a mostrar ela, no mesmo registro e
+           com o mesmo horário de atualização. */
+        adotarVersaoHistoricoLivro(existente);
+        window.dispatchEvent(new CustomEvent("registro-alterado", {
+          detail: { tipo: "livro", registro: existente }
+        }));
+        return true;
+      }
+      /* Editou sobre a tela velha: salva por cima do mesmo registro, mas
+         mantém a assinatura da versão nova se a tela não tem nenhuma. */
+      var assNova = existente.form.assinaturas && existente.form.assinaturas[0];
+      if (assNova && assNova.imagem && copia.assinaturas && copia.assinaturas[0] &&
+          !copia.assinaturas[0].imagem) {
+        copia.assinaturas[0].imagem = assNova.imagem;
+        form.assinaturas[0].imagem = assNova.imagem;
+        avisoMergeLivro = "Havia uma versão mais nova na conta; a assinatura dela foi mantida neste mesmo registro.";
+        renderAssinaturas();
+      }
+    }
+    /* Mesmo registro (mesmo id), salvo por cima. O horário da atualização
+       nunca volta para trás: mesmo com o relógio do aparelho atrasado,
+       esta versão é mais nova que a anterior conhecida. */
+    var novoAtualizadoEm = Math.max(Date.now(),
+      existente ? (existente.atualizadoEm || 0) + 1 : 0);
     var indice = existente ? historico.indexOf(existente) : -1;
     var formAnterior = existente ? existente.form : null;
     var atualizadoAnterior = existente ? existente.atualizadoEm : undefined;
     if (existente) {
       existente.form = copia;
-      existente.atualizadoEm = Date.now();
+      existente.atualizadoEm = novoAtualizadoEm;
       historico.splice(indice, 1);
       historico.unshift(existente);
     } else {
-      historico.unshift({ id: form._histId, atualizadoEm: Date.now(), form: copia });
+      historico.unshift({ id: form._histId, atualizadoEm: novoAtualizadoEm, form: copia });
     }
+    form._histAtualizadoEm = novoAtualizadoEm;
     if (!gravarLocal(CHAVE_HIST, historico)) {
       if (existente) {
         historico.splice(historico.indexOf(existente), 1);
@@ -1615,24 +1681,30 @@
         historico.splice(indice, 0, existente);
       } else {
         historico.shift();
-        delete form._histId;
       }
+      /* Memória do aparelho cheia não pode segurar o registro: ele sobe
+         para a conta do mesmo jeito (mesmo id e horário), e o status de
+         sincronização mostra se falhar. */
+      window.dispatchEvent(new CustomEvent("registro-alterado", {
+        detail: { tipo: "livro", imediato: true,
+          registro: { id: form._histId, atualizadoEm: novoAtualizadoEm, form: copia } }
+      }));
       return false;
     }
     /* Toda alteração já está no histórico e sobe automaticamente para
        a conta (debounce curto no módulo de sincronização), para estar
        no outro aparelho ao entrar com a mesma conta. */
     window.dispatchEvent(new CustomEvent("registro-alterado", {
-      detail: { tipo: "livro", registro: historico[0] }
+      detail: { tipo: "livro", registro: historico[0], imediato: !!imediato }
     }));
     return true;
   }
 
   var timerSalvar = null;
-  function salvarAgora(edicao) {
+  function salvarAgora(edicao, imediato) {
     clearTimeout(timerSalvar);
     if (edicao) delete form._histModelo;
-    var okHistorico = sincronizarHistorico(!!edicao);
+    var okHistorico = sincronizarHistorico(!!edicao, imediato);
     var okAtual = gravarLocal(CHAVE_ATUAL, form);
     return okHistorico && okAtual;
   }
@@ -1642,13 +1714,48 @@
     salvarAgora(false);
     renderHistorico(); renderGuarnicao();
   });
-  /* Sincronização baixou registros: relê o histórico guardado e redesenha
-     (sem tocar no plantão aberto na tela) */
+  /* Sincronização baixou registros: relê o histórico, redesenha e, se o
+     plantão aberto ganhou uma versão mais nova na conta, mostra ela na
+     tela (sem apagar o que a pessoa está digitando agora). */
+  function tentarAdotarVersaoNovaLivro() {
+    if (!form._histId || form._histModelo || form._histIgnorar) return;
+    var existente = historico.filter(function (h) { return h.id === form._histId; })[0];
+    if (!existente) return;
+    var copia = copiaSemMetaLivro(form);
+    copia._histId = form._histId;
+    if (!versaoAbertaDesatualizadaLivro(existente, copia)) {
+      if (JSON.stringify(existente.form) === JSON.stringify(copia)) {
+        form._histAtualizadoEm = existente.atualizadoEm || form._histAtualizadoEm || 0;
+      }
+      return;
+    }
+    var ativo = document.activeElement;
+    var editando = document.body.dataset.aba === "livro" && ativo &&
+      $("pagina-livro").contains(ativo) && /INPUT|TEXTAREA|SELECT|BUTTON/.test(ativo.tagName);
+    if (editando || timerSalvar) return; /* adota ao sair do campo */
+    adotarVersaoHistoricoLivro(existente);
+    gravarLocal(CHAVE_ATUAL, form);
+    if (document.body.dataset.aba === "livro") {
+      $("status-salvo").textContent =
+        "Atualizado com a versão mais recente da conta — atualizado em " +
+        rotuloAtualizadoLivro(existente);
+    }
+  }
   window.addEventListener("sync-recarregar", function (e) {
     if (!e.detail || e.detail.tipo !== "livro") return;
     var lido = lerLocal(CHAVE_HIST);
     if (Array.isArray(lido)) historico = lido;
     renderHistorico(); renderGuarnicao();
+    tentarAdotarVersaoNovaLivro();
+  });
+  document.addEventListener("focusout", function () {
+    setTimeout(tentarAdotarVersaoNovaLivro, 400);
+  });
+  /* Outra aba do mesmo aparelho salvou: relê o histórico daqui também */
+  window.addEventListener("storage", function (e) {
+    if (e.key === CHAVE_HIST) {
+      window.dispatchEvent(new CustomEvent("sync-recarregar", { detail: { tipo: "livro" } }));
+    }
   });
   document.addEventListener("visibilitychange", function () { if (document.hidden) salvarAgora(false); });
   window.addEventListener("pagehide", function () { salvarAgora(false); });
@@ -1661,11 +1768,14 @@
       var ok = salvarAgora(edicao !== false);
       if (document.body.dataset.aba !== "livro") return;
       var agora = new Date();
-      $("status-salvo").textContent = !ok
-        ? "Não foi possível salvar neste aparelho (memória cheia?)"
+      var aviso = avisoMergeLivro; avisoMergeLivro = "";
+      $("status-salvo").textContent = (!ok
+        ? "Não foi possível salvar neste aparelho (memória cheia?) — confira o status de sincronização acima"
         : "Salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" +
-          String(agora.getMinutes()).padStart(2, "0") +
-          (form._histId ? " — já está no histórico (30 dias)" : " neste aparelho");
+          String(agora.getMinutes()).padStart(2, "0") + ":" +
+          String(agora.getSeconds()).padStart(2, "0") +
+          (form._histId ? " — já está no histórico (30 dias), no mesmo registro" : " neste aparelho")) +
+          (aviso ? " " + aviso : "");
     }, 250);
   }
 
@@ -1904,9 +2014,19 @@
     });
     return semAcento(partes.join(" ")).indexOf(termo) !== -1;
   }
+  function rotuloAtualizadoLivro(h) {
+    var ms = Number(h && h.atualizadoEm);
+    if (!isFinite(ms) || ms <= 0) ms = Number(h && h.id) / 1000;
+    if (!isFinite(ms) || ms <= 0) return "sem horário registrado";
+    var d = new Date(ms);
+    function dois(n) { return String(n).padStart(2, "0"); }
+    return dois(d.getDate()) + "/" + dois(d.getMonth() + 1) + "/" + d.getFullYear() +
+      " às " + dois(d.getHours()) + ":" + dois(d.getMinutes()) + ":" + dois(d.getSeconds());
+  }
   function histItemHTML(h, i) {
     var r = resumoHist(h);
-    return '<div class="hist-item"><div class="info"><b>' + esc(r.titulo) + "</b><small>" + esc(r.sub) + "</small></div>" +
+    return '<div class="hist-item"><div class="info"><b>' + esc(r.titulo) + "</b><small>" + esc(r.sub) + "</small>" +
+      '<small class="hist-atualizado">Atualizado em ' + esc(rotuloAtualizadoLivro(h)) + "</small></div>" +
       '<button type="button" class="btn-mini" data-hist-abrir="' + i + '">Abrir</button>' +
       '<button type="button" class="btn-mini" data-hist-duplicar="' + i + '">Duplicar</button>' +
       '<button type="button" class="btn-mini perigo" data-hist-excluir="' + i + '">Excluir</button></div>';
@@ -1925,6 +2045,8 @@
     }
     var visiveis = [];
     historico.forEach(function (h, i) { if (histCorresponde(h)) visiveis.push({ h: h, i: i }); });
+    /* Dentro de cada equipe, o atualizado por último vem primeiro */
+    visiveis.sort(function (a, b) { return (b.h.atualizadoEm || 0) - (a.h.atualizadoEm || 0); });
     if (!visiveis.length) {
       $("lista-historico").innerHTML = '<p class="hist-vazio">Nenhum plantão encontrado' +
         (histFiltro !== "Todas" ? " na equipe " + esc(histFiltro) : "") +
@@ -2120,6 +2242,7 @@
         "Abrir", function () {
           form = normalizar(JSON.parse(JSON.stringify(h.form)));
           form._histId = h.id;
+          form._histAtualizadoEm = h.atualizadoEm || 0;
           delete form._histModelo; delete form._histIgnorar;
           renderTudo(); salvar(false);
           $("aba-livro").click();
@@ -2132,11 +2255,16 @@
       if (copia.form) {
         copia.form._histId = copia.id;
         delete copia.form._histModelo; delete copia.form._histIgnorar;
+        delete copia.form._histAtualizadoEm;
       }
       historico.unshift(copia);
       if (!gravarLocal(CHAVE_HIST, historico)) {
         historico.shift();
         $("status-salvo").textContent = "Não foi possível duplicar (memória cheia?)";
+      } else {
+        window.dispatchEvent(new CustomEvent("registro-alterado", {
+          detail: { tipo: "livro", registro: copia }
+        }));
       }
       histFiltro = "Todas"; histBusca = ""; $("hist-busca").value = "";
       renderHistorico(); renderGuarnicao();
@@ -2557,6 +2685,11 @@
     if (raw._histId) f._histId = raw._histId;
     if (raw._histModelo) f._histModelo = true;
     if (raw._histIgnorar) f._histIgnorar = true;
+    /* Horário da versão do histórico aberta na tela: impede a tela velha
+       (sem a foto tirada no celular) de salvar por cima da versão nova. */
+    if (typeof raw._histAtualizadoEm === "number" && isFinite(raw._histAtualizadoEm)) {
+      f._histAtualizadoEm = raw._histAtualizadoEm;
+    }
     return f;
   }
 
@@ -2586,7 +2719,43 @@
       return foto && (foto.imagem || String(foto.legenda || "").trim());
     });
   }
-  function sincronizarHistoricoPtr(edicao) {
+  var avisoMergePtr = "";
+  function imagensPtr(f) {
+    if (!f) return 0;
+    var n = (f.fotos || []).filter(function (foto) { return foto && foto.imagem; }).length;
+    n += (f.bas || []).filter(function (b) { return b && b.assinatura; }).length;
+    if (f.responsavelAssinatura) n++;
+    if (f.gerenteAssinatura) n++;
+    return n;
+  }
+  function copiaSemMetaPtr(f) {
+    var c = JSON.parse(JSON.stringify(f));
+    delete c._histModelo; delete c._histIgnorar; delete c._histAtualizadoEm;
+    return c;
+  }
+  /* A tela aberta está velha quando o histórico já tem uma versão mais
+     nova do MESMO PTR (ex.: com a foto tirada no celular, baixada da
+     conta). Salvar a tela velha por cima apagava a foto: por isso ela
+     nunca sobrescreve — adota a versão nova (sem edição) ou mantém as
+     fotos dela (com edição). */
+  function versaoAbertaDesatualizadaPtr(existente, copia) {
+    if (!existente) return false;
+    if (JSON.stringify(existente.form) === JSON.stringify(copia)) return false;
+    if (typeof ptr._histAtualizadoEm === "number") {
+      return (existente.atualizadoEm || 0) > ptr._histAtualizadoEm;
+    }
+    /* PTR aberto de antes desta proteção: se o histórico tem foto que a
+       tela não tem, o histórico é a versão mais nova. */
+    return imagensPtr(existente.form) > imagensPtr(copia);
+  }
+  function adotarVersaoHistoricoPtr(existente) {
+    ptr = normalizarPtr(JSON.parse(JSON.stringify(existente.form)));
+    ptr._histId = existente.id;
+    ptr._histAtualizadoEm = existente.atualizadoEm || 0;
+    delete ptr._histModelo; delete ptr._histIgnorar;
+    renderTudoPtr();
+  }
+  function sincronizarHistoricoPtr(edicao, imediato) {
     if (ptr._histIgnorar || ptr._histModelo) return true;
     var existente = ptr._histId
       ? histPtr.filter(function (h) { return h.id === ptr._histId; })[0] : null;
@@ -2597,35 +2766,83 @@
       if (!temConteudoPtr(ptr)) return true;
       /* Se já existe um registro idêntico (ex.: vínculo perdido), adota ele
          em vez de criar outro igual. */
-      var semId = JSON.parse(JSON.stringify(ptr));
-      delete semId._histModelo; delete semId._histIgnorar;
+      var semId = copiaSemMetaPtr(ptr);
       var igual = histPtr.filter(function (h) {
-        var hf = JSON.parse(JSON.stringify(h.form));
-        delete hf._histId; delete hf._histModelo; delete hf._histIgnorar;
+        var hf = copiaSemMetaPtr(h.form);
+        delete hf._histId;
         return JSON.stringify(hf) === JSON.stringify(semId);
       })[0];
       if (igual) { ptr._histId = igual.id; existente = igual; }
     }
     if (!ptr._histId) ptr._histId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
-    var copia = JSON.parse(JSON.stringify(ptr));
-    delete copia._histModelo; delete copia._histIgnorar;
+    var copia = copiaSemMetaPtr(ptr);
+    copia._histId = ptr._histId;
     if (existente && JSON.stringify(existente.form) === JSON.stringify(copia)) {
+      ptr._histAtualizadoEm = existente.atualizadoEm || ptr._histAtualizadoEm || 0;
       window.dispatchEvent(new CustomEvent("registro-alterado", {
-        detail: { tipo: "ptr", registro: existente }
+        detail: { tipo: "ptr", registro: existente, imediato: !!imediato }
       }));
       return true;
     }
+    if (versaoAbertaDesatualizadaPtr(existente, copia)) {
+      if (!edicao) {
+        /* Só trocar de aba/abrir o histórico/fechar não pode apagar a
+           foto que desceu da conta: a tela passa a mostrar a versão
+           nova, no mesmo registro e com o mesmo horário. */
+        adotarVersaoHistoricoPtr(existente);
+        window.dispatchEvent(new CustomEvent("registro-alterado", {
+          detail: { tipo: "ptr", registro: existente }
+        }));
+        return true;
+      }
+      /* Editou sobre a tela velha: salva por cima do mesmo registro, mas
+         mantém as fotos/assinaturas da versão nova onde a tela está
+         vazia — a foto do celular não some por causa de uma edição no
+         computador. */
+      var remoto = existente.form, manteve = false;
+      (remoto.fotos || []).forEach(function (foto, i) {
+        if (foto && foto.imagem && ptr.fotos[i] && !ptr.fotos[i].imagem) {
+          ptr.fotos[i].imagem = foto.imagem;
+          if (!ptr.fotos[i].legenda) ptr.fotos[i].legenda = foto.legenda || "";
+          manteve = true;
+        }
+      });
+      (remoto.bas || []).forEach(function (b, i) {
+        if (b && b.assinatura && ptr.bas[i] && !ptr.bas[i].assinatura) {
+          ptr.bas[i].assinatura = b.assinatura; manteve = true;
+        }
+      });
+      if (remoto.responsavelAssinatura && !ptr.responsavelAssinatura) {
+        ptr.responsavelAssinatura = remoto.responsavelAssinatura; manteve = true;
+      }
+      if (remoto.gerenteAssinatura && !ptr.gerenteAssinatura) {
+        ptr.gerenteAssinatura = remoto.gerenteAssinatura; manteve = true;
+      }
+      if (manteve) {
+        copia = copiaSemMetaPtr(ptr);
+        copia._histId = ptr._histId;
+        avisoMergePtr = "Havia uma versão mais nova na conta; as fotos dela foram mantidas neste mesmo registro do histórico.";
+        renderFotosPtr(); renderTabelaPtr(); renderResponsavelPtr();
+      }
+    }
+    /* Mesmo registro (mesmo id), salvo por cima, sem criar outro no
+       histórico. O horário da atualização nunca volta para trás: mesmo
+       com o relógio do aparelho atrasado, esta versão é mais nova que a
+       anterior conhecida. */
+    var novoAtualizadoEm = Math.max(Date.now(),
+      existente ? (existente.atualizadoEm || 0) + 1 : 0);
     var indice = existente ? histPtr.indexOf(existente) : -1;
     var formAnterior = existente ? existente.form : null;
     var atualizadoAnterior = existente ? existente.atualizadoEm : undefined;
     if (existente) {
       existente.form = copia;
-      existente.atualizadoEm = Date.now();
+      existente.atualizadoEm = novoAtualizadoEm;
       histPtr.splice(indice, 1);
       histPtr.unshift(existente);
     } else {
-      histPtr.unshift({ id: ptr._histId, atualizadoEm: Date.now(), form: copia });
+      histPtr.unshift({ id: ptr._histId, atualizadoEm: novoAtualizadoEm, form: copia });
     }
+    ptr._histAtualizadoEm = novoAtualizadoEm;
     if (!gravarLocal(CHAVE_PTR_HIST, histPtr)) {
       if (existente) {
         histPtr.splice(histPtr.indexOf(existente), 1);
@@ -2634,24 +2851,30 @@
         histPtr.splice(indice, 0, existente);
       } else {
         histPtr.shift();
-        delete ptr._histId;
       }
+      /* Memória do aparelho cheia (foto grande) não pode segurar o PTR:
+         ele sobe para a conta do mesmo jeito, no mesmo registro e com o
+         mesmo horário, e o status mostra se o envio falhar. */
+      window.dispatchEvent(new CustomEvent("registro-alterado", {
+        detail: { tipo: "ptr", imediato: true,
+          registro: { id: ptr._histId, atualizadoEm: novoAtualizadoEm, form: copia } }
+      }));
       return false;
     }
     /* Toda alteração já está no histórico e sobe automaticamente para
-       a conta (debounce curto no módulo de sincronização). */
+       a conta (debounce curto; foto sobe na hora, sem esperar). */
     window.dispatchEvent(new CustomEvent("registro-alterado", {
-      detail: { tipo: "ptr", registro: histPtr[0] }
+      detail: { tipo: "ptr", registro: histPtr[0], imediato: !!imediato }
     }));
     return true;
   }
 
   var timerSalvarPtr = null;
   function statusPtr(msg) { $("status-salvo").textContent = msg; }
-  function salvarPtrAgora(edicao) {
+  function salvarPtrAgora(edicao, imediato) {
     clearTimeout(timerSalvarPtr);
     if (edicao) delete ptr._histModelo;
-    var okHistorico = sincronizarHistoricoPtr(!!edicao);
+    var okHistorico = sincronizarHistoricoPtr(!!edicao, imediato);
     var okAtual = gravarLocal(CHAVE_PTR, ptr);
     return okHistorico && okAtual;
   }
@@ -2664,22 +2887,60 @@
       var ok = salvarPtrAgora(edicao !== false);
       if (document.body.dataset.aba !== "ptr") return;
       var agora = new Date();
-      statusPtr(!ok
-        ? "Não foi possível salvar o PTR (memória cheia? remova uma foto)"
+      var aviso = avisoMergePtr; avisoMergePtr = "";
+      statusPtr((!ok
+        ? "Não foi possível salvar o PTR neste aparelho (memória cheia?) — confira o status de sincronização acima"
         : "PTR salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" +
-          String(agora.getMinutes()).padStart(2, "0") +
-          (ptr._histId ? " — já está no histórico (30 dias)" : " neste aparelho"));
+          String(agora.getMinutes()).padStart(2, "0") + ":" +
+          String(agora.getSeconds()).padStart(2, "0") +
+          (ptr._histId ? " — já está no histórico (30 dias), no mesmo registro" : " neste aparelho")) +
+          (aviso ? " " + aviso : ""));
     }, 250);
   }
   document.addEventListener("visibilitychange", function () { if (document.hidden) salvarPtrAgora(false); });
   window.addEventListener("pagehide", function () { salvarPtrAgora(false); });
-  /* Sincronização baixou registros: relê o histórico guardado e redesenha
-     (sem tocar no PTR aberto na tela) */
+  /* Sincronização baixou registros: relê o histórico, redesenha e, se o
+     PTR aberto ganhou uma versão mais nova na conta (ex.: foto tirada no
+     celular), mostra ela na tela — sem apagar o que a pessoa está
+     digitando agora. */
+  function tentarAdotarVersaoNovaPtr() {
+    if (!ptr._histId || ptr._histModelo || ptr._histIgnorar) return;
+    var existente = histPtr.filter(function (h) { return h.id === ptr._histId; })[0];
+    if (!existente) return;
+    var copia = copiaSemMetaPtr(ptr);
+    copia._histId = ptr._histId;
+    if (!versaoAbertaDesatualizadaPtr(existente, copia)) {
+      if (JSON.stringify(existente.form) === JSON.stringify(copia)) {
+        ptr._histAtualizadoEm = existente.atualizadoEm || ptr._histAtualizadoEm || 0;
+      }
+      return;
+    }
+    var ativo = document.activeElement;
+    var editando = document.body.dataset.aba === "ptr" && ativo &&
+      paginaPtr.contains(ativo) && /INPUT|TEXTAREA|SELECT|BUTTON/.test(ativo.tagName);
+    if (editando || timerSalvarPtr) return; /* adota ao sair do campo */
+    adotarVersaoHistoricoPtr(existente);
+    gravarLocal(CHAVE_PTR, ptr);
+    if (document.body.dataset.aba !== "livro") {
+      statusPtr("PTR atualizado com a versão mais recente da conta — atualizado em " +
+        rotuloAtualizadoPtr(existente));
+    }
+  }
   window.addEventListener("sync-recarregar", function (e) {
     if (!e.detail || e.detail.tipo !== "ptr") return;
     var lido = lerLocal(CHAVE_PTR_HIST);
     if (Array.isArray(lido)) histPtr = lido;
     renderHistoricoPtr();
+    tentarAdotarVersaoNovaPtr();
+  });
+  document.addEventListener("focusout", function () {
+    setTimeout(tentarAdotarVersaoNovaPtr, 400);
+  });
+  /* Outra aba do mesmo aparelho salvou: relê o histórico daqui também */
+  window.addEventListener("storage", function (e) {
+    if (e.key === CHAVE_PTR_HIST) {
+      window.dispatchEvent(new CustomEvent("sync-recarregar", { detail: { tipo: "ptr" } }));
+    }
   });
 
   /* ---------- Abas ---------- */
@@ -2866,6 +3127,15 @@
     if (f.responsavelNome) partes.push(f.responsavelNome);
     return semAcento(partes.join(" ")).indexOf(termo) !== -1;
   }
+  function rotuloAtualizadoPtr(h) {
+    var ms = Number(h && h.atualizadoEm);
+    if (!isFinite(ms) || ms <= 0) ms = Number(h && h.id) / 1000;
+    if (!isFinite(ms) || ms <= 0) return "sem horário registrado";
+    var d = new Date(ms);
+    function dois(n) { return String(n).padStart(2, "0"); }
+    return dois(d.getDate()) + "/" + dois(d.getMonth() + 1) + "/" + d.getFullYear() +
+      " às " + dois(d.getHours()) + ":" + dois(d.getMinutes()) + ":" + dois(d.getSeconds());
+  }
   function renderHistoricoPtr() {
     limparHistoricoAntigoPtr();
     $("hist-filtros-ptr").innerHTML = EQUIPES_HIST_PTR.map(function (eq) {
@@ -2880,6 +3150,8 @@
     }
     var visiveis = [];
     histPtr.forEach(function (h, i) { if (histCorrespondePtr(h)) visiveis.push({ h: h, i: i }); });
+    /* Dentro de cada equipe, o atualizado por último vem primeiro */
+    visiveis.sort(function (a, b) { return (b.h.atualizadoEm || 0) - (a.h.atualizadoEm || 0); });
     if (!visiveis.length) {
       $("lista-historico-ptr").innerHTML = '<p class="hist-vazio">Nenhum PTR encontrado' +
         (histFiltroPtr !== "Todas" ? " na equipe " + esc(histFiltroPtr) : "") +
@@ -2897,7 +3169,11 @@
       return '<h3 class="hist-grupo-titulo">Equipe ' + esc(eq) + " (" + doGrupo.length + ")</h3>" +
         doGrupo.map(function (v) {
           var r = resumoHistPtr(v.h);
-          return '<div class="hist-item"><div class="info"><b>' + esc(r.titulo) + "</b><small>" + esc(r.sub) + "</small></div>" +
+          var qtdFotos = ((v.h.form && v.h.form.fotos) || [])
+            .filter(function (foto) { return foto && foto.imagem; }).length;
+          return '<div class="hist-item"><div class="info"><b>' + esc(r.titulo) + "</b><small>" + esc(r.sub) + "</small>" +
+            '<small class="hist-atualizado">Atualizado em ' + esc(rotuloAtualizadoPtr(v.h)) +
+            (qtdFotos ? " · " + qtdFotos + (qtdFotos === 1 ? " foto" : " fotos") : "") + "</small></div>" +
             '<button type="button" class="btn-mini" data-hist-ptr-abrir="' + v.i + '">Abrir</button>' +
             '<button type="button" class="btn-mini" data-hist-ptr-duplicar="' + v.i + '">Duplicar</button>' +
             '<button type="button" class="btn-mini perigo" data-hist-ptr-excluir="' + v.i + '">Excluir</button></div>';
@@ -3038,6 +3314,7 @@
         "Abrir", function () {
           ptr = normalizarPtr(JSON.parse(JSON.stringify(h.form)));
           ptr._histId = h.id;
+          ptr._histAtualizadoEm = h.atualizadoEm || 0;
           delete ptr._histModelo; delete ptr._histIgnorar;
           renderTudoPtr(); salvarPtr(false);
           trocarAba("ptr");
@@ -3050,11 +3327,16 @@
       if (copia.form) {
         copia.form._histId = copia.id;
         delete copia.form._histModelo; delete copia.form._histIgnorar;
+        delete copia.form._histAtualizadoEm;
       }
       histPtr.unshift(copia);
       if (!gravarLocal(CHAVE_PTR_HIST, histPtr)) {
         histPtr.shift();
         statusPtr("Não foi possível duplicar o PTR (memória cheia?)");
+      } else {
+        window.dispatchEvent(new CustomEvent("registro-alterado", {
+          detail: { tipo: "ptr", registro: copia }
+        }));
       }
       histFiltroPtr = "Todas"; histBuscaPtr = ""; $("hist-busca-ptr").value = "";
       renderHistoricoPtr();
@@ -3100,6 +3382,7 @@
       return;
     }
     statusPtr("Preparando a foto " + (idx + 1) + "…");
+    var histIdFoto = ptr._histId || null;
     var leitor = new FileReader();
     leitor.onerror = function () { statusPtr("Não foi possível ler essa foto. Tente outra."); };
     leitor.onload = function () {
@@ -3107,21 +3390,42 @@
       img.onerror = function () { statusPtr("Não foi possível ler essa foto. Tente outra."); };
       img.onload = function () {
         if (!img.width || !img.height) { statusPtr("Não foi possível ler essa foto. Tente outra."); return; }
-        /* 1024px já sai nítido no molde do PDF e ocupa bem menos da
-           memória do aparelho (histórico de 30 dias com fotos) */
-        var escala = Math.min(1, 1024 / img.width, 1024 / img.height);
-        var c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(img.width * escala));
-        c.height = Math.max(1, Math.round(img.height * escala));
-        var cx = c.getContext("2d");
-        cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
-        cx.drawImage(img, 0, 0, c.width, c.height);
-        ptr.fotos[idx].imagem = c.toDataURL("image/jpeg", 0.8);
+        if (histIdFoto && ptr._histId && ptr._histId !== histIdFoto) {
+          statusPtr("O PTR aberto mudou enquanto a foto era preparada. Escolha a foto de novo neste registro.");
+          return;
+        }
+        /* Comprime até caber: foto grande de celular (vários MB) vira no
+           máximo ~320 mil caracteres, nítida no molde do PDF, leve para
+           a memória do aparelho e rápida para subir para a conta. Se a
+           primeira tentativa ficar pesada, reduz qualidade/tamanho. */
+        var tentativas = [[960, 0.82], [960, 0.72], [840, 0.7], [720, 0.66], [600, 0.62]];
+        var fotoPronta = "";
+        try {
+          for (var t = 0; t < tentativas.length; t++) {
+            var escala = Math.min(1, tentativas[t][0] / img.width, tentativas[t][0] / img.height);
+            var c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(img.width * escala));
+            c.height = Math.max(1, Math.round(img.height * escala));
+            var cx = c.getContext("2d");
+            cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+            cx.drawImage(img, 0, 0, c.width, c.height);
+            fotoPronta = c.toDataURL("image/jpeg", tentativas[t][1]);
+            if (fotoPronta.length <= 320000) break;
+          }
+        } catch (e) {
+          statusPtr("Não foi possível preparar essa foto. Tente outra foto.");
+          return;
+        }
+        if (!fotoPronta) { statusPtr("Não foi possível preparar essa foto. Tente outra foto."); return; }
+        ptr.fotos[idx].imagem = fotoPronta;
         renderFotosPtr();
-        if (salvarPtrAgora(true)) {
-          statusPtr("Foto " + (idx + 1) + " adicionada, salva e já no histórico (30 dias)");
+        /* Foto salva por cima do mesmo registro do histórico (sem criar
+           outro) e sobe na hora, sem esperar o debounce: é o que faz ela
+           aparecer logo em seguida no computador. */
+        if (salvarPtrAgora(true, true)) {
+          statusPtr("Foto " + (idx + 1) + " adicionada e salva no mesmo registro do histórico — enviando para a conta. Aguarde “Sincronizado ✓” acima antes de fechar.");
         } else {
-          statusPtr("Foto muito grande para a memória do aparelho. Remova outra foto e tente de novo.");
+          statusPtr("Foto " + (idx + 1) + " adicionada, mas não coube na memória deste aparelho. Ela está sendo enviada para a conta — aguarde “Sincronizado ✓” acima e não feche a página.");
         }
       };
       img.src = leitor.result;
@@ -3463,13 +3767,19 @@
   /* ---------- Estado/status na tela ---------- */
   var estadoSync = sessao ? "salvando" : "deslogado"; /* deslogado|salvando|ok|sem-conexao|erro */
   var ultimaSync = null;
+  /* Versão mais recente de cada registro alterado nesta tela, mesmo se
+     ela não coube no histórico local (memória cheia com fotos): é ela
+     que sobe para a conta, no mesmo id e com o mesmo horário. */
+  var registrosMemoria = {};
   var ultimoErroSync = null; /* detalhe visível do último erro (nada de status enganoso) */
   var descLivroOriginal = $("hist-desc-livro").textContent;
   var descPtrOriginal = $("hist-desc-ptr").textContent;
 
   function horaAgora() {
     var d = new Date();
-    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    return String(d.getHours()).padStart(2, "0") + ":" +
+      String(d.getMinutes()).padStart(2, "0") + ":" +
+      String(d.getSeconds()).padStart(2, "0");
   }
   function qtdPendentes() {
     return pendentes.excluir.length +
@@ -3527,10 +3837,10 @@
       estadoSync === "ok" ? " sync-ok" :
       estadoSync === "salvando" ? " sync-salvando" : " sync-erro");
     $("hist-desc-livro").textContent = sessao
-      ? "Ao preencher, o plantão entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF."
+      ? "Ao preencher, o plantão entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro."
       : descLivroOriginal;
     $("hist-desc-ptr").textContent = sessao
-      ? "Ao preencher, o PTR entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF."
+      ? "Ao preencher, o PTR entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro."
       : descPtrOriginal;
     $("sync-deslogado").hidden = !!sessao;
     $("sync-logado").hidden = !sessao;
@@ -3663,14 +3973,22 @@
     var f = reg.form || {};
     var equipe = String(f.equipeLivre || "").trim() || f.equipe || null;
     var data = /^\d{4}-\d{2}-\d{2}$/.test(f.data || "") ? f.data : null;
+    /* Congela o conteúdo e tira os campos de controle da tela: o que
+       sobe é exatamente esta versão, no mesmo registro (mesmo UUID). */
+    var formLimpo = JSON.parse(JSON.stringify(f));
+    delete formLimpo._histModelo; delete formLimpo._histIgnorar;
+    delete formLimpo._histAtualizadoEm;
+    /* Um horário só: o mesmo em dados.atualizadoEm e em atualizado_em,
+       para o histórico mostrar o mesmo horário em qualquer aparelho. */
+    var atualizadoMs = reg.atualizadoEm || Date.now();
     return {
       id: uuidDe(tipo, reg.id),
       tipo: tipo,
       equipe: equipe,
       data: data,
-      dados: { id: reg.id, atualizadoEm: reg.atualizadoEm || 0, form: f },
+      dados: { id: reg.id, atualizadoEm: atualizadoMs, form: formLimpo },
       criado_por: sessao && sessao.user ? sessao.user.id : null,
-      atualizado_em: new Date(reg.atualizadoEm || Date.now()).toISOString()
+      atualizado_em: new Date(atualizadoMs).toISOString()
     };
   }
   /* Mesma regra dos 30 dias do histórico local */
@@ -3776,10 +4094,24 @@
     var apagarDaConta = [];
     var resultado = {};
     var baixados = {}; /* tipo:id presentes na conta nesta descarga */
+    var erroGravacao = null;
+    function qtdImagens(tipo, form) {
+      if (!form) return 0;
+      if (tipo === "ptr") {
+        var n = (form.fotos || []).filter(function (foto) { return foto && foto.imagem; }).length;
+        n += (form.bas || []).filter(function (b) { return b && b.assinatura; }).length;
+        if (form.responsavelAssinatura) n++;
+        if (form.gerenteAssinatura) n++;
+        return n;
+      }
+      return (form.assinaturas || []).filter(function (a) { return a && a.imagem; }).length;
+    }
     ["livro", "ptr"].forEach(function (tipo) {
       var locais = historicoLocal(tipo);
       var porId = {};
       locais.forEach(function (h) { porId[h.id] = h; });
+      var enviadosAntes = Object.assign({}, ultimoEnviado);
+      var pendentesAntes = Object.assign({}, pendentes.salvar[tipo]);
       (linhas || []).forEach(function (linha) {
         if (!linha || linha.tipo !== tipo || !linha.dados) return;
         var reg = linha.dados;
@@ -3792,14 +4124,27 @@
           return;
         }
         var local = porId[reg.id];
+        /* Local igual ao que já tinha subido e conta diferente: quem
+           mexeu por último foi o outro aparelho (ex.: foto no celular),
+           mesmo se o relógio dele estiver atrasado. Vale a conta, com o
+           horário dela, sem criar outro registro. */
+        var localIntocado = !!local &&
+          ultimoEnviado[tipo + ":" + reg.id] === assinatura(tipo, local);
         var remotoVence = !local ||
+          (localIntocado && assinatura(tipo, reg) !== assinatura(tipo, local)) ||
           (reg.atualizadoEm || 0) > (local.atualizadoEm || 0) ||
           ((reg.atualizadoEm || 0) === (local.atualizadoEm || 0) &&
-            assinatura(tipo, reg) > assinatura(tipo, local));
+            (qtdImagens(tipo, reg.form) > qtdImagens(tipo, local.form) ||
+             (qtdImagens(tipo, reg.form) === qtdImagens(tipo, local.form) &&
+              JSON.stringify(reg.form).length > JSON.stringify(local.form).length)));
         if (remotoVence) {
           porId[reg.id] = { id: reg.id, atualizadoEm: reg.atualizadoEm || 0, form: reg.form };
           marcarEnviado(tipo, reg); /* já está na conta, não reenvia */
           delete pendentes.salvar[tipo][reg.id];
+          var memoria = registrosMemoria[tipo + ":" + reg.id];
+          if (!memoria || (memoria.atualizadoEm || 0) <= (reg.atualizadoEm || 0)) {
+            delete registrosMemoria[tipo + ":" + reg.id];
+          }
         } else if (assinatura(tipo, local) !== assinatura(tipo, reg)) {
           pendentes.salvar[tipo][reg.id] = true; /* local mais novo: sobe */
         } else {
@@ -3821,7 +4166,6 @@
         });
         gravarEnviados();
       }
-      gravarPendentes();
       var lista = Object.keys(porId).map(function (k) { return porId[k]; })
         .filter(function (h) {
           if (registroRecente(h)) return true;
@@ -3829,10 +4173,23 @@
           return false;
         })
         .sort(function (a, b) { return (b.atualizadoEm || 0) - (a.atualizadoEm || 0); });
-      gravarLocal(CHAVES_HIST[tipo], lista);
+      if (!gravarLocal(CHAVES_HIST[tipo], lista)) {
+        /* Baixou mas não coube neste aparelho: desfaz as marcações desta
+           mistura e mostra o erro. Sem isto, a versão velha daqui era
+           marcada como enviada e depois subia por cima da foto nova. */
+        ultimoEnviado = enviadosAntes;
+        pendentes.salvar[tipo] = pendentesAntes;
+        gravarEnviados();
+        if (!erroGravacao) {
+          erroGravacao = new Error("memória cheia ao baixar");
+          erroGravacao.dados = { message: "memória deste aparelho cheia ao baixar o histórico (fotos) — libere espaço ou exclua registros antigos do histórico" };
+        }
+      }
+      gravarPendentes();
       resultado[tipo] = lista;
       window.dispatchEvent(new CustomEvent("sync-recarregar", { detail: { tipo: tipo } }));
     });
+    if (erroGravacao) throw erroGravacao;
     return { historicos: resultado, apagarDaConta: apagarDaConta };
   }
 
@@ -3869,6 +4226,10 @@
         var enviar = [];
         ids.forEach(function (id) {
           var reg = locais.filter(function (h) { return String(h.id) === id; })[0];
+          var memoria = registrosMemoria[tipo + ":" + id];
+          if (memoria && (!reg || (memoria.atualizadoEm || 0) >= (reg.atualizadoEm || 0))) {
+            reg = memoria;
+          }
           if (!reg) { delete pendentes.salvar[tipo][id]; return; }
           if (ultimoEnviado[tipo + ":" + reg.id] === assinatura(tipo, reg)) {
             delete pendentes.salvar[tipo][id]; return;
@@ -3883,8 +4244,21 @@
             falharam[String(f.reg.id)] = true;
             if (!primeiroErro) primeiroErro = f.erro;
           });
+          var locaisAgora = historicoLocal(tipo);
           enviar.forEach(function (reg) {
-            if (!falharam[String(reg.id)]) delete pendentes.salvar[tipo][reg.id];
+            if (falharam[String(reg.id)]) return;
+            /* Se mexeu de novo durante o envio (ex.: outra foto), a
+               versão nova continua na fila e sobe em seguida. */
+            var atualLocal = locaisAgora.filter(function (h) {
+              return String(h.id) === String(reg.id);
+            })[0];
+            var atualMemoria = registrosMemoria[tipo + ":" + reg.id];
+            var atual = atualMemoria &&
+              (!atualLocal || (atualMemoria.atualizadoEm || 0) >= (atualLocal.atualizadoEm || 0))
+              ? atualMemoria : atualLocal;
+            if (!atual || assinatura(tipo, atual) === assinatura(tipo, reg)) {
+              delete pendentes.salvar[tipo][reg.id];
+            }
           });
           gravarPendentes();
         });
@@ -3909,11 +4283,24 @@
         }
       });
     });
+    /* Registro que só está na memória desta tela (não coube no histórico
+       local) também entra na fila. */
+    Object.keys(registrosMemoria).forEach(function (chave) {
+      var tipo = chave.split(":")[0];
+      var reg = registrosMemoria[chave];
+      if (pendentes.salvar[tipo] &&
+          ultimoEnviado[chave] !== assinatura(tipo, reg) &&
+          !pendentes.salvar[tipo][reg.id]) {
+        pendentes.salvar[tipo][reg.id] = true;
+        mudou = true;
+      }
+    });
     if (mudou) gravarPendentes();
   }
   function agendarRetry() {
     clearTimeout(timerRetry);
-    if (!sessao || !temPendentes()) return;
+    if (!sessao) return;
+    if (!temPendentes() && estadoSync !== "erro" && estadoSync !== "sem-conexao") return;
     timerRetry = setTimeout(function () { sincronizarAutomatico(); }, 20000);
   }
   function concluirSync(erro) {
@@ -3921,7 +4308,11 @@
     ultimoSyncMs = Date.now();
     if (!sessao) { definirEstado("deslogado"); return; }
     if (erro) definirEstado(erroRede(erro) ? "sem-conexao" : "erro", erro);
-    else if (temPendentes()) definirEstado("erro", ultimoErroSync ? null : new Error("envio pendente"));
+    else if (temPendentes()) {
+      var pendente = new Error("envio pendente");
+      pendente.dados = { message: "envio ainda pendente (" + qtdPendentes() + " aguardando)" };
+      definirEstado("erro", ultimoErroSync ? null : pendente);
+    }
     else definirEstado("ok");
     agendarRetry();
     if (repetirDepois) { repetirDepois = false; sincronizarAutomatico(); }
@@ -3981,22 +4372,27 @@
   window.addEventListener("registro-alterado", function (e) {
     if (!e.detail || !e.detail.registro || !pendentes.salvar[e.detail.tipo]) return;
     var reg = e.detail.registro;
+    registrosMemoria[e.detail.tipo + ":" + reg.id] = reg;
     if (ultimoEnviado[e.detail.tipo + ":" + reg.id] === assinatura(e.detail.tipo, reg)) {
       return; /* já está igual na conta: nada a enviar */
     }
     pendentes.salvar[e.detail.tipo][reg.id] = true;
     gravarPendentes();
-    agendarEnvio();
+    /* Foto sobe na hora; digitação usa o debounce curto. */
+    if (e.detail.imediato) enviarPendentesAgora();
+    else agendarEnvio();
   });
   /* Salvar em PDF/imprimir: força o envio imediato, sem debounce. */
   window.addEventListener("registro-finalizado", function (e) {
     if (!e.detail || !e.detail.registro) return;
+    registrosMemoria[e.detail.tipo + ":" + e.detail.registro.id] = e.detail.registro;
     pendentes.salvar[e.detail.tipo][e.detail.registro.id] = true;
     gravarPendentes();
     enviarPendentesAgora();
   });
   window.addEventListener("registro-excluido", function (e) {
     if (!e.detail) return;
+    delete registrosMemoria[e.detail.tipo + ":" + e.detail.id];
     delete pendentes.salvar[e.detail.tipo][e.detail.id];
     pendentes.excluir.push({ tipo: e.detail.tipo, id: e.detail.id });
     gravarPendentes();
@@ -4014,12 +4410,12 @@
   /* Voltar para a página/aba baixa o que o outro aparelho alterou;
      sair/fechar tenta enviar a fila na hora (keepalive no fetch). */
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && sessao && Date.now() - ultimoSyncMs > 15000) {
+    if (!document.hidden && sessao && Date.now() - ultimoSyncMs > 5000) {
       sincronizarAutomatico();
     }
   });
   window.addEventListener("focus", function () {
-    if (sessao && estadoSync !== "salvando" && Date.now() - ultimoSyncMs > 15000) {
+    if (sessao && estadoSync !== "salvando" && Date.now() - ultimoSyncMs > 5000) {
       sincronizarAutomatico();
     }
   });

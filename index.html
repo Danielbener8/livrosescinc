@@ -753,7 +753,7 @@
 <header class="toolbar no-print">
   <div class="linha">
     <div class="titulo">Livro de Serviço SESCINC – SBPS
-      <small id="status-salvo">Preenchimento salvo automaticamente neste aparelho</small>
+      <small id="status-salvo">Ao preencher, salva automaticamente e já fica no histórico (30 dias)</small>
     </div>
     <button type="button" class="btn" id="btn-novo">Novo plantão</button>
     <button type="button" class="btn destaque" id="btn-pdf">Salvar em PDF</button>
@@ -1001,9 +1001,8 @@
 <section class="historico no-print" id="painel-historico" aria-label="Histórico de plantões">
   <div class="caixa">
     <h2>Histórico de plantões</h2>
-    <p>Plantões guardados neste aparelho/navegador. Guarde o plantão atual antes de começar um novo.</p>
-    <p class="hist-aviso">Cada plantão guardado fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
-    <button type="button" class="btn-mini" id="btn-guardar">Guardar plantão atual no histórico</button>
+    <p>Plantões deste aparelho/navegador. Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar.</p>
+    <p class="hist-aviso">Cada plantão fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca" placeholder="Buscar por data, equipe ou nome…" aria-label="Buscar no histórico" autocomplete="off" />
     </div>
@@ -1015,9 +1014,8 @@
 <section class="historico no-print" id="painel-historico-ptr" aria-label="Histórico de PTR">
   <div class="caixa">
     <h2>Histórico de PTR-BA</h2>
-    <p>Treinamentos guardados neste aparelho/navegador. Guarde o PTR atual antes de começar um novo.</p>
-    <p class="hist-aviso">Cada PTR guardado fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
-    <button type="button" class="btn-mini" id="btn-guardar-ptr">Guardar PTR atual no histórico</button>
+    <p>Treinamentos deste aparelho/navegador. Ao preencher o PTR, ele entra aqui automaticamente e vai sendo atualizado — não precisa guardar.</p>
+    <p class="hist-aviso">Cada PTR fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca-ptr" placeholder="Buscar por data, equipe, assunto ou nome…" aria-label="Buscar no histórico do PTR" autocomplete="off" />
     </div>
@@ -1242,8 +1240,9 @@
   }
 
   /* Histórico guardado por 30 dias: o prazo conta do mais recente entre
-     a data do plantão/PTR e o dia em que foi guardado (id). Assim, guardar
-     ou duplicar um registro antigo o mantém por 30 dias, e um plantão
+     a data do plantão/PTR, o dia em que entrou no histórico (id) e a
+     última vez em que foi preenchido/atualizado (atualizadoEm). Assim,
+     mexer num registro antigo o mantém por mais 30 dias, e um plantão
      preparado com antecedência não sai antes de completar 30 dias dele. */
   function registroRecente(h) {
     var agora = new Date();
@@ -1251,14 +1250,12 @@
     var referencia = null;
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((h.form && h.form.data) || "");
     if (m) referencia = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
-    var id = Number(h.id);
-    if (isFinite(id) && id > 0) {
-      var salvo = new Date(id / 1000);
-      if (salvo.getTime() > 1577836800000 && salvo.getTime() < agora.getTime() + 86400000) {
-        var salvoMs = new Date(salvo.getFullYear(), salvo.getMonth(), salvo.getDate()).getTime();
-        if (referencia === null || salvoMs > referencia) referencia = salvoMs;
-      }
-    }
+    [Number(h.id) / 1000, Number(h.atualizadoEm)].forEach(function (ms) {
+      if (!isFinite(ms) || ms <= 1577836800000 || ms >= agora.getTime() + 86400000) return;
+      var d = new Date(ms);
+      var diaMs = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      if (referencia === null || diaMs > referencia) referencia = diaMs;
+    });
     if (referencia === null) return true;
     return Math.round((hojeMs - referencia) / 86400000) <= 30;
   }
@@ -1326,20 +1323,115 @@
     return ["Vazio (0)", "1/4", "1/2", "3/4", "Cheio (4/4)"][n] || "";
   }
 
+  /* ---------- Histórico automático ----------
+     Ao preencher, o plantão já fica no histórico: um único registro por
+     plantão (form._histId), atualizado a cada salvamento, sem duplicar a
+     cada digitação. Não entra: livro em branco, o modelo de "Novo plantão"
+     (só os nomes mantidos, até a primeira edição) e o plantão que a pessoa
+     excluiu do histórico estando aberto (_histIgnorar). */
+  function temConteudoLivro(f) {
+    if (f.turno || f.turnoLivre || f.equipe || f.equipeLivre || f.conferencia ||
+        String(f.atividades || "").trim() || f.testeAlarme || f.testeHora ||
+        String(f.testeObs || "").trim()) return true;
+    var achou = false;
+    GRUPOS.forEach(function (g) {
+      (f[g.chave] || []).forEach(function (p) { if (p && String(p.nome || "").trim()) achou = true; });
+    });
+    if (achou) return true;
+    if ((f.ocorrencias || []).some(function (oc) {
+      return oc && (oc.hora || String(oc.texto || "").trim());
+    })) return true;
+    if (SECOES.concat([{ chave: "ocorrenciasViaturas" }]).some(function (s) {
+      return f[s.chave] && String(f[s.chave].texto || "").trim();
+    })) return true;
+    if (VIATURAS.some(function (v) {
+      var d = f.viaturas && f.viaturas[v.chave];
+      return d && (d.km || (d.combustivel !== null && d.combustivel !== undefined));
+    })) return true;
+    return (f.assinaturas || []).some(function (a) {
+      return a && (String(a.nome || "").trim() || a.imagem);
+    });
+  }
+  function sincronizarHistorico(edicao) {
+    if (form._histIgnorar || form._histModelo) return true;
+    var existente = form._histId
+      ? historico.filter(function (h) { return h.id === form._histId; })[0] : null;
+    /* Registro que saiu do histórico (30 dias) não volta só por reabrir a
+       página; volta se a pessoa voltar a preencher esse plantão. */
+    if (!existente && form._histId && !edicao) return true;
+    if (!existente && !form._histId) {
+      if (!temConteudoLivro(form)) return true;
+      /* Se já existe um registro idêntico (ex.: vínculo perdido), adota ele
+         em vez de criar outro igual. */
+      var semId = JSON.parse(JSON.stringify(form));
+      delete semId._histModelo; delete semId._histIgnorar;
+      var igual = historico.filter(function (h) {
+        var hf = JSON.parse(JSON.stringify(h.form));
+        delete hf._histId; delete hf._histModelo; delete hf._histIgnorar;
+        return JSON.stringify(hf) === JSON.stringify(semId);
+      })[0];
+      if (igual) { form._histId = igual.id; existente = igual; }
+    }
+    if (!form._histId) form._histId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+    var copia = JSON.parse(JSON.stringify(form));
+    delete copia._histModelo; delete copia._histIgnorar;
+    if (existente && JSON.stringify(existente.form) === JSON.stringify(copia)) return true;
+    var indice = existente ? historico.indexOf(existente) : -1;
+    var formAnterior = existente ? existente.form : null;
+    var atualizadoAnterior = existente ? existente.atualizadoEm : undefined;
+    if (existente) {
+      existente.form = copia;
+      existente.atualizadoEm = Date.now();
+      historico.splice(indice, 1);
+      historico.unshift(existente);
+    } else {
+      historico.unshift({ id: form._histId, atualizadoEm: Date.now(), form: copia });
+    }
+    if (!gravarLocal(CHAVE_HIST, historico)) {
+      if (existente) {
+        historico.splice(historico.indexOf(existente), 1);
+        existente.form = formAnterior;
+        existente.atualizadoEm = atualizadoAnterior;
+        historico.splice(indice, 0, existente);
+      } else {
+        historico.shift();
+        delete form._histId;
+      }
+      return false;
+    }
+    return true;
+  }
+
   var timerSalvar = null;
-  function salvarAgora() { clearTimeout(timerSalvar); gravarLocal(CHAVE_ATUAL, form); }
-  window.addEventListener("guardar-automatico", salvarAgora);
-  document.addEventListener("visibilitychange", function () { if (document.hidden) salvarAgora(); });
-  window.addEventListener("pagehide", salvarAgora);
-  function salvar() {
+  function salvarAgora(edicao) {
+    clearTimeout(timerSalvar);
+    if (edicao) delete form._histModelo;
+    var okHistorico = sincronizarHistorico(!!edicao);
+    var okAtual = gravarLocal(CHAVE_ATUAL, form);
+    return okHistorico && okAtual;
+  }
+  window.addEventListener("guardar-automatico", function () { salvarAgora(false); });
+  /* Ao abrir a aba Histórico, o Livro já entra atualizado na lista */
+  window.addEventListener("mostrar-historico", function () {
+    salvarAgora(false);
+    renderHistorico(); renderGuarnicao();
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) salvarAgora(false); });
+  window.addEventListener("pagehide", function () { salvarAgora(false); });
+  /* salvar() é o salvamento de uma edição; salvar(false) é só gravar o
+     estado atual (abertura da página, abrir do histórico, novo plantão). */
+  function salvar(edicao) {
+    if (edicao !== false) delete form._histModelo;
     clearTimeout(timerSalvar);
     timerSalvar = setTimeout(function () {
-      var ok = gravarLocal(CHAVE_ATUAL, form);
+      var ok = salvarAgora(edicao !== false);
       if (document.body.dataset.aba !== "livro") return;
       var agora = new Date();
-      $("status-salvo").textContent = ok
-        ? "Salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0") + " neste aparelho"
-        : "Não foi possível salvar neste aparelho (memória cheia?)";
+      $("status-salvo").textContent = !ok
+        ? "Não foi possível salvar neste aparelho (memória cheia?)"
+        : "Salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" +
+          String(agora.getMinutes()).padStart(2, "0") +
+          (form._histId ? " — já está no histórico (30 dias)" : " neste aparelho");
     }, 250);
   }
 
@@ -1594,7 +1686,7 @@
         '" aria-pressed="' + (histFiltro === eq) + '">' + eq + " (" + qtd + ")</button>";
     }).join("");
     if (!historico.length) {
-      $("lista-historico").innerHTML = '<p class="hist-vazio">Nenhum plantão guardado ainda.</p>';
+      $("lista-historico").innerHTML = '<p class="hist-vazio">Nenhum plantão no histórico ainda. Ao preencher o Livro, ele aparece aqui automaticamente.</p>';
       return;
     }
     var visiveis = [];
@@ -1785,19 +1877,28 @@
       refocar(e, '[data-assinar="' + d.assLimpar + '"]');
     } else if (d.histAbrir !== undefined) {
       var h = historico[Number(d.histAbrir)];
+      salvarAgora(false);
       confirmar("Abrir plantão do histórico",
-        "Abrir o plantão de " + dataBR(h.form.data) + "? O preenchimento atual será substituído (guarde-o no histórico antes, se quiser mantê-lo).",
+        "Abrir o plantão de " + dataBR(h.form.data) + "? " +
+        (form._histId
+          ? "O preenchimento atual já está no histórico e será substituído na tela."
+          : "O preenchimento atual será substituído na tela."),
         "Abrir", function () {
           form = normalizar(JSON.parse(JSON.stringify(h.form)));
           form._histId = h.id;
-          renderTudo(); salvar();
+          delete form._histModelo; delete form._histIgnorar;
+          renderTudo(); salvar(false);
           $("aba-livro").click();
           window.scrollTo({ top: 0, behavior: "smooth" });
         });
     } else if (d.histDuplicar !== undefined) {
       var copia = JSON.parse(JSON.stringify(historico[Number(d.histDuplicar)]));
       copia.id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
-      if (copia.form) copia.form._histId = copia.id;
+      copia.atualizadoEm = Date.now();
+      if (copia.form) {
+        copia.form._histId = copia.id;
+        delete copia.form._histModelo; delete copia.form._histIgnorar;
+      }
       historico.unshift(copia);
       if (!gravarLocal(CHAVE_HIST, historico)) {
         historico.shift();
@@ -1807,13 +1908,20 @@
       renderHistorico(); renderGuarnicao();
     } else if (d.histExcluir !== undefined) {
       var hi = Number(d.histExcluir);
+      var ehAtual = !!form._histId && historico[hi].id === form._histId;
       confirmar("Excluir do histórico",
-        "Excluir definitivamente o plantão de " + dataBR(historico[hi].form.data) + " do histórico deste aparelho?",
+        "Excluir definitivamente o plantão de " + dataBR(historico[hi].form.data) + " do histórico deste aparelho?" +
+        (ehAtual ? " Ele continua aberto na tela, mas não volta ao histórico." : ""),
         "Excluir", function () {
           var removido = historico.splice(hi, 1)[0];
           if (!gravarLocal(CHAVE_HIST, historico)) {
             historico.splice(hi, 0, removido);
             $("status-salvo").textContent = "Não foi possível excluir (memória cheia?)";
+          } else if (ehAtual) {
+            /* Sem isto, o salvamento automático recriaria o registro excluído */
+            form._histIgnorar = true;
+            delete form._histId;
+            gravarLocal(CHAVE_ATUAL, form);
           }
           renderHistorico();
         });
@@ -1998,45 +2106,24 @@
   /* ---------- Barra de ferramentas ---------- */
   $("btn-novo").addEventListener("click", function () {
     if (document.body.dataset.aba !== "livro") return;
+    salvarAgora(false);
     confirmar("Novo plantão",
-      "Começar um livro em branco para o próximo plantão? Os nomes são mantidos; o resto abre em branco. Guarde o atual no histórico antes, se quiser mantê-lo.",
+      "Começar um livro em branco para o próximo plantão? Os nomes são mantidos; o resto abre em branco." +
+      (form._histId ? " O plantão atual já está no histórico." : ""),
       "Começar em branco", function () {
         var anterior = form;
         form = emBranco();
-        // Mantém os nomes como sugestão, mas abre em branco.
+        // Mantém os nomes como sugestão, mas abre em branco. É só um modelo:
+        // entra no histórico na primeira edição, não agora.
+        form._histModelo = true;
         GRUPOS.forEach(function (g) {
           form[g.chave] = (anterior[g.chave] || []).slice(0, g.funcoes.length)
             .map(function (p) { return { nome: p.nome }; });
           while (form[g.chave].length < g.funcoes.length) form[g.chave].push({ nome: "" });
         });
-        renderTudo(); salvar();
+        renderTudo(); salvar(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
-  });
-  $("btn-guardar").addEventListener("click", function () {
-    var existente = form._histId
-      ? historico.filter(function (h) { return h.id === form._histId; })[0] : null;
-    var formAnterior = existente ? existente.form : null;
-    if (existente) {
-      existente.form = JSON.parse(JSON.stringify(form));
-    } else {
-      form._histId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
-      historico.unshift({ id: form._histId, form: JSON.parse(JSON.stringify(form)) });
-    }
-    var ok = gravarLocal(CHAVE_HIST, historico);
-    if (!ok) {
-      if (existente) existente.form = formAnterior;
-      else { historico.shift(); delete form._histId; }
-    } else {
-      /* Persiste o vínculo com o histórico: reabrir e guardar atualiza o
-         mesmo plantão em vez de duplicar. */
-      salvarAgora();
-    }
-    histFiltro = "Todas"; histBusca = ""; $("hist-busca").value = "";
-    renderHistorico(); renderGuarnicao();
-    $("status-salvo").textContent = !ok
-      ? "Não foi possível guardar (memória cheia?)"
-      : "Plantão de " + dataBR(form.data) + " guardado no histórico deste aparelho por 30 dias";
   });
 
   /* Espelho de impressão de campo de uma linha: no PDF o texto quebra de
@@ -2064,7 +2151,7 @@
   function prepararImpressao() {
     /* Na aba Histórico, Ctrl+P imprime o Livro (nunca folha em branco) */
     if (document.body.dataset.aba === "ptr") return;
-    salvarAgora();
+    salvarAgora(false);
     var pagina = $("pagina-livro");
     pagina.querySelectorAll("textarea.entrada").forEach(function (ta) {
       var espelho = ta.nextElementSibling;
@@ -2098,7 +2185,8 @@
   $("btn-imprimir").addEventListener("click", imprimir);
 
   renderTudo();
-  salvar();
+  /* Plantão já preenchido de antes entra no histórico ao abrir a página */
+  salvar(false);
 })();
 </script>
 <script>
@@ -2151,8 +2239,9 @@
   }
 
   /* Histórico guardado por 30 dias: o prazo conta do mais recente entre
-     a data do plantão/PTR e o dia em que foi guardado (id). Assim, guardar
-     ou duplicar um registro antigo o mantém por 30 dias, e um plantão
+     a data do plantão/PTR, o dia em que entrou no histórico (id) e a
+     última vez em que foi preenchido/atualizado (atualizadoEm). Assim,
+     mexer num registro antigo o mantém por mais 30 dias, e um PTR
      preparado com antecedência não sai antes de completar 30 dias dele. */
   function registroRecentePtr(h) {
     var agora = new Date();
@@ -2160,14 +2249,12 @@
     var referencia = null;
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((h.form && h.form.data) || "");
     if (m) referencia = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
-    var id = Number(h.id);
-    if (isFinite(id) && id > 0) {
-      var salvo = new Date(id / 1000);
-      if (salvo.getTime() > 1577836800000 && salvo.getTime() < agora.getTime() + 86400000) {
-        var salvoMs = new Date(salvo.getFullYear(), salvo.getMonth(), salvo.getDate()).getTime();
-        if (referencia === null || salvoMs > referencia) referencia = salvoMs;
-      }
-    }
+    [Number(h.id) / 1000, Number(h.atualizadoEm)].forEach(function (ms) {
+      if (!isFinite(ms) || ms <= 1577836800000 || ms >= agora.getTime() + 86400000) return;
+      var d = new Date(ms);
+      var diaMs = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      if (referencia === null || diaMs > referencia) referencia = diaMs;
+    });
     if (referencia === null) return true;
     return Math.round((hojeMs - referencia) / 86400000) <= 30;
   }
@@ -2220,6 +2307,8 @@
       });
     }
     if (raw._histId) f._histId = raw._histId;
+    if (raw._histModelo) f._histModelo = true;
+    if (raw._histIgnorar) f._histIgnorar = true;
     return f;
   }
 
@@ -2229,28 +2318,110 @@
   histPtr = histPtr.filter(function (h) { return h && h.form && typeof h.form === "object"; });
   limparHistoricoAntigoPtr();
 
+  /* ---------- Histórico automático do PTR ----------
+     Ao preencher, o PTR já fica no histórico: um único registro por PTR
+     (ptr._histId), atualizado a cada salvamento, sem duplicar a cada
+     digitação. Não entra: PTR em branco, o modelo de "Novo PTR" (nomes,
+     equipe e escala mantidos, até a primeira edição) e o PTR que a pessoa
+     excluiu do histórico estando aberto (_histIgnorar). */
+  function temConteudoPtr(f) {
+    if (f.escala || f.escalaLivre || f.equipe || f.equipeLivre || f.horaInicio ||
+        f.horaFim || f.teoria || f.pratica || String(f.assunto || "").trim() ||
+        String(f.obs || "").trim() || String(f.responsavelNome || "").trim() ||
+        f.responsavelAssinatura || String(f.gerenteNome || "").trim() ||
+        f.gerenteAssinatura) return true;
+    if ((f.bas || []).some(function (b) {
+      return b && (String(b.nome || "").trim() || b.assinatura ||
+        (b.situacao && b.situacao !== "P"));
+    })) return true;
+    return (f.fotos || []).some(function (foto) {
+      return foto && (foto.imagem || String(foto.legenda || "").trim());
+    });
+  }
+  function sincronizarHistoricoPtr(edicao) {
+    if (ptr._histIgnorar || ptr._histModelo) return true;
+    var existente = ptr._histId
+      ? histPtr.filter(function (h) { return h.id === ptr._histId; })[0] : null;
+    /* Registro que saiu do histórico (30 dias) não volta só por reabrir a
+       página; volta se a pessoa voltar a preencher esse PTR. */
+    if (!existente && ptr._histId && !edicao) return true;
+    if (!existente && !ptr._histId) {
+      if (!temConteudoPtr(ptr)) return true;
+      /* Se já existe um registro idêntico (ex.: vínculo perdido), adota ele
+         em vez de criar outro igual. */
+      var semId = JSON.parse(JSON.stringify(ptr));
+      delete semId._histModelo; delete semId._histIgnorar;
+      var igual = histPtr.filter(function (h) {
+        var hf = JSON.parse(JSON.stringify(h.form));
+        delete hf._histId; delete hf._histModelo; delete hf._histIgnorar;
+        return JSON.stringify(hf) === JSON.stringify(semId);
+      })[0];
+      if (igual) { ptr._histId = igual.id; existente = igual; }
+    }
+    if (!ptr._histId) ptr._histId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+    var copia = JSON.parse(JSON.stringify(ptr));
+    delete copia._histModelo; delete copia._histIgnorar;
+    if (existente && JSON.stringify(existente.form) === JSON.stringify(copia)) return true;
+    var indice = existente ? histPtr.indexOf(existente) : -1;
+    var formAnterior = existente ? existente.form : null;
+    var atualizadoAnterior = existente ? existente.atualizadoEm : undefined;
+    if (existente) {
+      existente.form = copia;
+      existente.atualizadoEm = Date.now();
+      histPtr.splice(indice, 1);
+      histPtr.unshift(existente);
+    } else {
+      histPtr.unshift({ id: ptr._histId, atualizadoEm: Date.now(), form: copia });
+    }
+    if (!gravarLocal(CHAVE_PTR_HIST, histPtr)) {
+      if (existente) {
+        histPtr.splice(histPtr.indexOf(existente), 1);
+        existente.form = formAnterior;
+        existente.atualizadoEm = atualizadoAnterior;
+        histPtr.splice(indice, 0, existente);
+      } else {
+        histPtr.shift();
+        delete ptr._histId;
+      }
+      return false;
+    }
+    return true;
+  }
+
   var timerSalvarPtr = null;
   function statusPtr(msg) { $("status-salvo").textContent = msg; }
-  function salvarPtrAgora() { clearTimeout(timerSalvarPtr); return gravarLocal(CHAVE_PTR, ptr); }
-  function salvarPtr() {
+  function salvarPtrAgora(edicao) {
+    clearTimeout(timerSalvarPtr);
+    if (edicao) delete ptr._histModelo;
+    var okHistorico = sincronizarHistoricoPtr(!!edicao);
+    var okAtual = gravarLocal(CHAVE_PTR, ptr);
+    return okHistorico && okAtual;
+  }
+  /* salvarPtr() é o salvamento de uma edição; salvarPtr(false) é só gravar
+     o estado atual (abertura da página, abrir do histórico, novo PTR). */
+  function salvarPtr(edicao) {
+    if (edicao !== false) delete ptr._histModelo;
     clearTimeout(timerSalvarPtr);
     timerSalvarPtr = setTimeout(function () {
-      var ok = salvarPtrAgora();
+      var ok = salvarPtrAgora(edicao !== false);
       if (document.body.dataset.aba !== "ptr") return;
       var agora = new Date();
-      statusPtr(ok
-        ? "PTR salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0") + " neste aparelho"
-        : "Não foi possível salvar o PTR (memória cheia? remova uma foto)");
+      statusPtr(!ok
+        ? "Não foi possível salvar o PTR (memória cheia? remova uma foto)"
+        : "PTR salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" +
+          String(agora.getMinutes()).padStart(2, "0") +
+          (ptr._histId ? " — já está no histórico (30 dias)" : " neste aparelho"));
     }, 250);
   }
-  document.addEventListener("visibilitychange", function () { if (document.hidden) salvarPtrAgora(); });
-  window.addEventListener("pagehide", salvarPtrAgora);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) salvarPtrAgora(false); });
+  window.addEventListener("pagehide", function () { salvarPtrAgora(false); });
 
   /* ---------- Abas ---------- */
   function trocarAba(aba) {
-    /* Salva os dois documentos antes de trocar: nada fica só na tela */
+    /* Salva os dois documentos (e o histórico) antes de trocar:
+       nada fica só na tela */
     window.dispatchEvent(new Event("guardar-automatico"));
-    salvarPtrAgora();
+    salvarPtrAgora(false);
     document.body.dataset.aba = aba;
     $("pagina-livro").hidden = aba !== "livro";
     $("pagina-ptr").hidden = aba !== "ptr";
@@ -2267,17 +2438,18 @@
     $("btn-imprimir").style.display = semDocumento ? "none" : "";
     document.querySelector(".dica").style.display = semDocumento ? "none" : "";
     if (aba === "ptr") {
-      statusPtr(salvarPtrAgora()
-        ? "PTR-BA — preenchimento salvo automaticamente neste aparelho"
+      statusPtr(salvarPtrAgora(false)
+        ? "PTR-BA — ao preencher, salva automaticamente e já fica no histórico (30 dias)"
         : "Não foi possível salvar o PTR (memória cheia? remova uma foto)");
       document.title = "PTR-BA SESCINC – SBPS";
       requestAnimationFrame(ajustarTextosPtr);
     } else if (aba === "historico") {
+      window.dispatchEvent(new Event("mostrar-historico"));
       renderHistoricoPtr();
       statusPtr("Histórico do Livro e do PTR — guardado por 30 dias neste aparelho");
       document.title = "Histórico SESCINC – SBPS";
     } else {
-      statusPtr("Preenchimento salvo automaticamente neste aparelho");
+      statusPtr("Ao preencher, salva automaticamente e já fica no histórico (30 dias)");
       document.title = "Livro de Serviço SESCINC – SBPS";
       window.dispatchEvent(new Event("mostrar-livro"));
     }
@@ -2437,7 +2609,7 @@
         '" aria-pressed="' + (histFiltroPtr === eq) + '">' + eq + " (" + qtd + ")</button>";
     }).join("");
     if (!histPtr.length) {
-      $("lista-historico-ptr").innerHTML = '<p class="hist-vazio">Nenhum PTR guardado ainda.</p>';
+      $("lista-historico-ptr").innerHTML = '<p class="hist-vazio">Nenhum PTR no histórico ainda. Ao preencher o PTR, ele aparece aqui automaticamente.</p>';
       return;
     }
     var visiveis = [];
@@ -2591,19 +2763,28 @@
       refocarPtr(e, '[data-hist-ptr-filtro="' + d.histPtrFiltro + '"]');
     } else if (d.histPtrAbrir !== undefined) {
       var h = histPtr[Number(d.histPtrAbrir)];
+      salvarPtrAgora(false);
       confirmarPtr("Abrir PTR do histórico",
-        "Abrir o PTR de " + dataBR(h.form.data) + "? O preenchimento atual será substituído (guarde-o no histórico antes, se quiser mantê-lo).",
+        "Abrir o PTR de " + dataBR(h.form.data) + "? " +
+        (ptr._histId
+          ? "O preenchimento atual já está no histórico e será substituído na tela."
+          : "O preenchimento atual será substituído na tela."),
         "Abrir", function () {
           ptr = normalizarPtr(JSON.parse(JSON.stringify(h.form)));
           ptr._histId = h.id;
-          renderTudoPtr(); salvarPtr();
+          delete ptr._histModelo; delete ptr._histIgnorar;
+          renderTudoPtr(); salvarPtr(false);
           trocarAba("ptr");
           window.scrollTo({ top: 0, behavior: "smooth" });
         });
     } else if (d.histPtrDuplicar !== undefined) {
       var copia = JSON.parse(JSON.stringify(histPtr[Number(d.histPtrDuplicar)]));
       copia.id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
-      if (copia.form) copia.form._histId = copia.id;
+      copia.atualizadoEm = Date.now();
+      if (copia.form) {
+        copia.form._histId = copia.id;
+        delete copia.form._histModelo; delete copia.form._histIgnorar;
+      }
       histPtr.unshift(copia);
       if (!gravarLocal(CHAVE_PTR_HIST, histPtr)) {
         histPtr.shift();
@@ -2613,13 +2794,20 @@
       renderHistoricoPtr();
     } else if (d.histPtrExcluir !== undefined) {
       var hi = Number(d.histPtrExcluir);
+      var ehAtualPtr = !!ptr._histId && histPtr[hi].id === ptr._histId;
       confirmarPtr("Excluir do histórico",
-        "Excluir definitivamente o PTR de " + dataBR(histPtr[hi].form.data) + " do histórico deste aparelho?",
+        "Excluir definitivamente o PTR de " + dataBR(histPtr[hi].form.data) + " do histórico deste aparelho?" +
+        (ehAtualPtr ? " Ele continua aberto na tela, mas não volta ao histórico." : ""),
         "Excluir", function () {
           var removido = histPtr.splice(hi, 1)[0];
           if (!gravarLocal(CHAVE_PTR_HIST, histPtr)) {
             histPtr.splice(hi, 0, removido);
             statusPtr("Não foi possível excluir o PTR (memória cheia?)");
+          } else if (ehAtualPtr) {
+            /* Sem isto, o salvamento automático recriaria o registro excluído */
+            ptr._histIgnorar = true;
+            delete ptr._histId;
+            gravarLocal(CHAVE_PTR, ptr);
           }
           renderHistoricoPtr();
         });
@@ -2659,8 +2847,8 @@
         cx.drawImage(img, 0, 0, c.width, c.height);
         ptr.fotos[idx].imagem = c.toDataURL("image/jpeg", 0.8);
         renderFotosPtr();
-        if (salvarPtrAgora()) {
-          statusPtr("Foto " + (idx + 1) + " adicionada e salva neste aparelho");
+        if (salvarPtrAgora(true)) {
+          statusPtr("Foto " + (idx + 1) + " adicionada, salva e já no histórico (30 dias)");
         } else {
           statusPtr("Foto muito grande para a memória do aparelho. Remova outra foto e tente de novo.");
         }
@@ -2837,47 +3025,28 @@
   /* ---------- Barra de ferramentas na aba PTR ---------- */
   $("btn-novo").addEventListener("click", function () {
     if (document.body.dataset.aba !== "ptr") return;
+    salvarPtrAgora(false);
     confirmarPtr("Novo PTR",
-      "Começar um PTR em branco? Os nomes da equipe são mantidos; o resto (situações, assinaturas, assunto e fotos) abre em branco. Guarde o atual no histórico antes, se quiser mantê-lo.",
+      "Começar um PTR em branco? Os nomes da equipe são mantidos; o resto (situações, assinaturas, assunto e fotos) abre em branco." +
+      (ptr._histId ? " O PTR atual já está no histórico." : ""),
       "Começar em branco", function () {
         var anterior = ptr;
         ptr = emBrancoPtr();
+        // Modelo: entra no histórico na primeira edição, não agora.
+        ptr._histModelo = true;
         ptr.bas = anterior.bas.map(function (b) {
           return { nome: b.nome, situacao: "P", assinatura: "" };
         });
         ptr.equipe = anterior.equipe; ptr.equipeLivre = anterior.equipeLivre;
         ptr.escala = anterior.escala; ptr.escalaLivre = anterior.escalaLivre;
-        renderTudoPtr(); salvarPtr();
+        renderTudoPtr(); salvarPtr(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
-  });
-  $("btn-guardar-ptr").addEventListener("click", function () {
-    var existente = ptr._histId
-      ? histPtr.filter(function (h) { return h.id === ptr._histId; })[0] : null;
-    var formAnterior = existente ? existente.form : null;
-    if (existente) {
-      existente.form = JSON.parse(JSON.stringify(ptr));
-    } else {
-      ptr._histId = Date.now() * 1000 + Math.floor(Math.random() * 1000);
-      histPtr.unshift({ id: ptr._histId, form: JSON.parse(JSON.stringify(ptr)) });
-    }
-    var ok = gravarLocal(CHAVE_PTR_HIST, histPtr);
-    if (!ok) {
-      if (existente) existente.form = formAnterior;
-      else { histPtr.shift(); delete ptr._histId; }
-    } else {
-      salvarPtrAgora();
-    }
-    histFiltroPtr = "Todas"; histBuscaPtr = ""; $("hist-busca-ptr").value = "";
-    renderHistoricoPtr();
-    statusPtr(!ok
-      ? "Não foi possível guardar o PTR (memória cheia? as fotos ocupam espaço)"
-      : "PTR de " + dataBR(ptr.data) + " guardado no histórico deste aparelho por 30 dias");
   });
 
   function prepararImpressaoPtr() {
     if (document.body.dataset.aba !== "ptr") return;
-    salvarPtrAgora();
+    salvarPtrAgora(false);
     paginaPtr.querySelectorAll("textarea.entrada").forEach(function (ta) {
       var espelho = ta.nextElementSibling;
       if (!espelho || !espelho.classList.contains("espelho-print")) {
@@ -2939,6 +3108,8 @@
   });
 
   renderTudoPtr();
+  /* PTR já preenchido de antes entra no histórico ao abrir a página */
+  salvarPtr(false);
 })();
 </script>
 </body>

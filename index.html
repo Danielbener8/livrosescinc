@@ -4,7 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
-<link rel="icon" href="data:," />
+<meta name="description" content="Livro de Serviço e PTR-BA do SESCINC de Porto Seguro (SBPS), com nomes e assinaturas por equipe e histórico de 30 dias neste aparelho." />
+<!-- PWA instalável/offline: ícone na tela inicial, abre sem internet e
+     se atualiza sozinho quando há conexão. Sem mudar o uso do app. -->
+<meta name="theme-color" content="#1d2c63" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="Livro SESCINC" />
+<link rel="manifest" href="assets/manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon.svg" />
 <title>Livro de Serviço SESCINC – SBPS</title>
 <style>
   * { box-sizing: border-box; }
@@ -903,6 +913,26 @@
   @media print {
     #pagina-entrar { display: none !important; }
   }
+
+  /* ---------- PWA: barra de instalar / atualizar / offline ----------
+     Só aparece quando há algo a fazer (instalar, nova versão pronta
+     ou sem internet); no uso normal fica escondida e nada muda. */
+  .pwa-barra {
+    max-width: 1040px; margin: 9px auto 0;
+    display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+    background: rgba(255,230,0,.13); border: 1.5px solid rgba(255,230,0,.65);
+    border-radius: 9px; padding: 9px 12px;
+  }
+  .pwa-barra[hidden] { display: none !important; }
+  .pwa-barra p { flex: 1 1 220px; min-width: 0; margin: 0; font-size: 13.5px; line-height: 1.4; color: #fff; }
+  .pwa-barra .btn { min-height: 40px; padding: 7px 13px; font-size: 13.5px; }
+  .pwa-barra .btn.pwa-fechar {
+    border-color: transparent; color: #c6d2f5; font-weight: normal; text-decoration: underline;
+  }
+  @media screen and (max-width: 430px) {
+    .pwa-barra p { font-size: 12.5px; }
+    .pwa-barra .btn { min-height: 42px; }
+  }
 </style>
 </head>
 <body data-aba="livro" data-autenticado="sim" data-login="desativado">
@@ -991,6 +1021,11 @@ window.SESCINC_LOGIN_ATIVO = false;
   <div class="toolbar-ajuda">
     <p class="dica" id="dica-pdf">“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro e no PTR, os nomes e as assinaturas de cada equipe ficam guardados neste aparelho — ao fechar e abrir, o resto vem limpo, já com os nomes e as assinaturas da equipe, e o documento preenchido fica no histórico (30 dias). “Limpar” uma assinatura apaga também a guardada.</p>
     <p class="dica" id="sync-status" role="status">Sem login por enquanto — salvo só neste aparelho; não sincroniza entre celular e computador.</p>
+  </div>
+  <div class="pwa-barra" id="pwa-barra" hidden>
+    <p id="pwa-texto" role="status"></p>
+    <button type="button" class="btn destaque" id="pwa-acao" hidden>Instalar app</button>
+    <button type="button" class="btn pwa-fechar" id="pwa-fechar" hidden>Agora não</button>
   </div>
 </header>
 
@@ -5963,6 +5998,223 @@ window.SESCINC_LOGIN_ATIVO = false;
      sem recarregar — por isso também escuta a mudança do hash. */
   window.addEventListener("hashchange", function () { if (LOGIN_ATIVO) processarLinkEmail(); });
   if (LOGIN_ATIVO && !processarLinkEmail() && sessao) sincronizarAutomatico();
+})();
+</script>
+<script>
+/* ---------- PWA instalável/offline ----------
+   Ícone na tela inicial, abre sem internet e se atualiza sozinho
+   quando há conexão — sem mudar nada do uso (Livro, PTR, histórico,
+   nomes e assinaturas continuam como estavam, neste aparelho).
+   Tudo aqui é opcional e defensivo: se o navegador não suportar
+   (ou o arquivo for aberto solto, sem site), o app funciona igual,
+   só sem instalar/offline. */
+(function () {
+  "use strict";
+  var barra = document.getElementById("pwa-barra");
+  var texto = document.getElementById("pwa-texto");
+  var acao = document.getElementById("pwa-acao");
+  var fechar = document.getElementById("pwa-fechar");
+  if (!barra || !texto || !acao || !fechar) return;
+
+  /* PWA só faz sentido na janela principal (site aberto direto ou
+     app instalado). Embutido em outra página (prévia), não oferece
+     instalar, não registra service worker e não mostra avisos. */
+  try {
+    if (window.self !== window.top) return;
+  } catch (e) { return; }
+
+  var conviteInstalar = null;   /* evento beforeinstallprompt guardado */
+  var versaoNova = null;        /* service worker novo esperando */
+  var versaoNovaAdiada = false; /* "agora não" nesta abertura */
+  var recarregando = false;
+  var tinhaControlador = false;
+  try {
+    tinhaControlador = !!(
+      "serviceWorker" in navigator && navigator.serviceWorker.controller
+    );
+  } catch (e) {}
+
+  var dispensadoAte = 0;
+  try {
+    dispensadoAte = Number(localStorage.getItem("sescinc.pwa.dispensadoAte") || 0) || 0;
+  } catch (e) {}
+
+  function jaInstalado() {
+    try {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+  function ehIOS() {
+    var ua = navigator.userAgent || "";
+    return /iPhone|iPad|iPod/.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function mostrar(mensagem, rotuloAcao, mostrarFechar) {
+    texto.textContent = mensagem;
+    if (rotuloAcao) { acao.textContent = rotuloAcao; acao.hidden = false; }
+    else { acao.hidden = true; }
+    fechar.hidden = !mostrarFechar;
+    barra.hidden = false;
+  }
+  function renderizar() {
+    if (versaoNova && !versaoNovaAdiada) {
+      mostrar(
+        "Nova versão do app pronta. Toque em atualizar ou feche e abra o app — ela entra sozinha. O que está salvo neste aparelho não se perde.",
+        "Atualizar agora", true
+      );
+      return;
+    }
+    if (!navigator.onLine) {
+      mostrar(
+        "Sem internet agora — o app continua funcionando e salvando neste aparelho. Quando a conexão voltar, ele se atualiza sozinho.",
+        null, false
+      );
+      return;
+    }
+    if (conviteInstalar && !jaInstalado() && Date.now() > dispensadoAte) {
+      mostrar(
+        "Instale o Livro SESCINC neste aparelho: vira ícone na tela inicial e abre mesmo sem internet.",
+        "Instalar app", true
+      );
+      return;
+    }
+    if (ehIOS() && !jaInstalado() && Date.now() > dispensadoAte) {
+      mostrar(
+        "Para instalar no iPhone/iPad: toque em Compartilhar e depois em \u201CAdicionar à Tela de Início\u201D. O app passa a abrir pelo ícone, mesmo sem internet.",
+        null, true
+      );
+      return;
+    }
+    barra.hidden = true;
+  }
+
+  acao.addEventListener("click", function () {
+    if (versaoNova) {
+      try { versaoNova.postMessage({ tipo: "ATUALIZAR_AGORA" }); } catch (e) {}
+      mostrar("Atualizando…", null, false);
+      return;
+    }
+    if (conviteInstalar) {
+      var convite = conviteInstalar;
+      conviteInstalar = null;
+      try {
+        convite.prompt();
+        if (convite.userChoice && convite.userChoice.then) {
+          convite.userChoice.then(function () { renderizar(); }).catch(function () { renderizar(); });
+        }
+      } catch (e) {}
+      renderizar();
+    }
+  });
+  fechar.addEventListener("click", function () {
+    if (versaoNova && !versaoNovaAdiada) {
+      versaoNovaAdiada = true; /* entra sozinha ao fechar e abrir */
+    } else {
+      /* Não insistir: volta a oferecer daqui a 14 dias. Instalar
+         pelo menu do navegador continua possível a qualquer hora. */
+      dispensadoAte = Date.now() + 14 * 24 * 60 * 60 * 1000;
+      try { localStorage.setItem("sescinc.pwa.dispensadoAte", String(dispensadoAte)); } catch (e) {}
+    }
+    renderizar();
+  });
+
+  window.addEventListener("beforeinstallprompt", function (evento) {
+    evento.preventDefault();
+    conviteInstalar = evento;
+    renderizar();
+  });
+  window.addEventListener("appinstalled", function () {
+    conviteInstalar = null;
+    renderizar();
+  });
+  window.addEventListener("online", renderizar);
+  window.addEventListener("offline", renderizar);
+
+  /* Pede ao navegador para não apagar os dados do app (nomes,
+     assinaturas, fotos e histórico) por falta de espaço. */
+  try {
+    if (navigator.storage && navigator.storage.persist) {
+      var jaProtegido = navigator.storage.persisted
+        ? navigator.storage.persisted()
+        : Promise.resolve(false);
+      jaProtegido.then(function (protegido) {
+        if (!protegido) {
+          var pedido = navigator.storage.persist();
+          if (pedido && pedido.catch) pedido.catch(function () {});
+        }
+      }).catch(function () {});
+    }
+  } catch (e) {}
+
+  /* Service worker: guarda o app para abrir offline e traz a
+     versão nova automaticamente quando há internet.
+     No site publicado ele fica na raiz (sw.js) — só assim o
+     navegador deixa ele cuidar da página. Se não houver sw.js na
+     raiz, usa o de assets/ (nesta prévia, por exemplo). */
+  function acompanhar(registro) {
+    function vigiar(worker) {
+      if (!worker) return;
+      worker.addEventListener("statechange", function () {
+        if (worker.state === "installed" && navigator.serviceWorker.controller) {
+          tinhaControlador = true;
+          versaoNova = worker;
+          renderizar();
+        }
+      });
+    }
+    if (registro.waiting && navigator.serviceWorker.controller) {
+      tinhaControlador = true;
+      versaoNova = registro.waiting;
+      renderizar();
+    }
+    registro.addEventListener("updatefound", function () { vigiar(registro.installing); });
+    function procurarAtualizacao() {
+      try {
+        var r = registro.update();
+        if (r && r.catch) r.catch(function () {});
+      } catch (e) {}
+    }
+    window.addEventListener("online", procurarAtualizacao);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") procurarAtualizacao();
+    });
+    setInterval(procurarAtualizacao, 60 * 60 * 1000);
+  }
+  function registrar(caminho) {
+    return navigator.serviceWorker.register(caminho).then(function (registro) {
+      acompanhar(registro);
+      return registro;
+    });
+  }
+  try {
+    if ("serviceWorker" in navigator && window.isSecureContext &&
+        /^https?:$/.test(window.location.protocol)) {
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        /* Só recarrega quando uma versão nova assume no lugar da
+           antiga (botão Atualizar). Na primeira instalação, não
+           recarrega: ninguém perde o que está preenchendo. */
+        if (recarregando || !tinhaControlador) return;
+        recarregando = true;
+        window.location.reload();
+      });
+      var registrarDeAssets = function () {
+        registrar("assets/sw.js").catch(function () {});
+      };
+      /* Site publicado fica na raiz (ou numa subpasta curta): aí o
+         sw.js da raiz é o que controla a página. Em caminho fundo
+         (prévia embutida), registra o de assets/ direto, sem
+         procurar arquivo que não existe. */
+      var segmentos = window.location.pathname.split("/").filter(function (p) { return p; });
+      if (segmentos.length <= 2) {
+        registrar("sw.js").catch(registrarDeAssets);
+      } else {
+        registrarDeAssets();
+      }
+    }
+  } catch (e) {}
+
+  renderizar();
 })();
 </script>
 </body>

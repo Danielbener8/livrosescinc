@@ -883,17 +883,46 @@
     .entrar-brasao { width: 62px; height: 62px; }
     .entrar-corpo { padding: 18px 18px 20px; }
   }
+  /* Login DESATIVADO por enquanto (pedido de 28/12/2026): tela de entrar,
+     botão da conta e modal ficam escondidos e o app abre direto no Livro,
+     só neste aparelho. Nada foi apagado: para reativar, basta voltar
+     SESCINC_LOGIN_ATIVO para true no script logo após o <body>. */
+  body[data-login="desativado"] #pagina-entrar,
+  body[data-login="desativado"] #btn-sync,
+  body[data-login="desativado"] #modal-sync { display: none !important; }
+  @media screen and (max-width: 900px) {
+    /* Sem o botão da conta, o título ocupa a linha toda (sem buraco) */
+    body[data-login="desativado"] .toolbar .linha {
+      grid-template-areas: "titulo titulo titulo" "novo pdf imprimir";
+    }
+    body[data-login="desativado"] .toolbar .linha:has(#btn-novo[style*="none"]) {
+      grid-template-areas: "titulo titulo titulo";
+    }
+  }
   @media print {
     #pagina-entrar { display: none !important; }
   }
 </style>
 </head>
-<body data-aba="livro" data-autenticado="nao">
+<body data-aba="livro" data-autenticado="sim" data-login="desativado">
 <script>
-/* Página inicial = Entrar: com sessão salva entra direto no Livro/PTR;
-   sem sessão, só a tela de entrar aparece (decidido antes de desenhar,
-   para o Livro não piscar na tela antes do login). */
+/* LOGIN DESATIVADO POR ENQUANTO (28/12/2026, a pedido do Daniel):
+   o app abre direto no Livro, sem tela de entrar, e funciona só neste
+   aparelho (histórico automático, fotos, assinaturas e PDF locais).
+   O código do login/sincronização (Supabase), a conta e os dados
+   guardados NÃO foram apagados — estão só desligados.
+   >>> PARA REATIVAR O LOGIN: troque false por true na linha abaixo. <<<
+   Com true, volta tudo como era: página inicial = Entrar, com sessão
+   salva entra direto no Livro/PTR e sincroniza automaticamente. */
+window.SESCINC_LOGIN_ATIVO = false;
 (function () {
+  if (!window.SESCINC_LOGIN_ATIVO) {
+    document.body.dataset.login = "desativado";
+    document.body.dataset.autenticado = "sim"; /* sem porta: abre no Livro */
+    return;
+  }
+  document.body.dataset.login = "ativo";
+  document.body.dataset.autenticado = "nao";
   try {
     var s = JSON.parse(localStorage.getItem("sescinc.sync.sessao.v1") || "null");
     if (s && s.access_token && s.user) document.body.dataset.autenticado = "sim";
@@ -959,8 +988,8 @@
     <button type="button" class="aba aba-pequena" id="aba-historico" role="tab" aria-selected="false" aria-controls="pagina-historico">Histórico</button>
   </nav>
   <div class="toolbar-ajuda">
-    <p class="dica">“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4). Toda alteração já salva no histórico e sincroniza automaticamente com a sua conta.</p>
-    <p class="dica" id="sync-status" role="status">Sincronizando com a sua conta…</p>
+    <p class="dica" id="dica-pdf">“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4). Toda alteração já salva automaticamente no histórico deste aparelho.</p>
+    <p class="dica" id="sync-status" role="status">Sem login por enquanto — salvo só neste aparelho; não sincroniza entre celular e computador.</p>
   </div>
 </header>
 
@@ -1788,7 +1817,9 @@
       var agora = new Date();
       var aviso = avisoMergeLivro; avisoMergeLivro = "";
       $("status-salvo").textContent = (!ok
-        ? "Não foi possível salvar neste aparelho (memória cheia?) — confira o status de sincronização acima"
+        ? (window.SESCINC_LOGIN_ATIVO === false
+          ? "Não foi possível salvar neste aparelho (memória cheia?) — salve em PDF agora para não perder"
+          : "Não foi possível salvar neste aparelho (memória cheia?) — confira o status de sincronização acima")
         : "Salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" +
           String(agora.getMinutes()).padStart(2, "0") + ":" +
           String(agora.getSeconds()).padStart(2, "0") +
@@ -2920,7 +2951,9 @@
       var agora = new Date();
       var aviso = avisoMergePtr; avisoMergePtr = "";
       statusPtr((!ok
-        ? "Não foi possível salvar o PTR neste aparelho (memória cheia?) — confira o status de sincronização acima"
+        ? (window.SESCINC_LOGIN_ATIVO === false
+          ? "Não foi possível salvar o PTR neste aparelho (memória cheia?) — salve em PDF agora para não perder"
+          : "Não foi possível salvar o PTR neste aparelho (memória cheia?) — confira o status de sincronização acima")
         : "PTR salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" +
           String(agora.getMinutes()).padStart(2, "0") + ":" +
           String(agora.getSeconds()).padStart(2, "0") +
@@ -3449,9 +3482,13 @@
            outro) e sobe na hora, sem esperar o debounce: é o que faz ela
            aparecer logo em seguida no computador. */
         if (salvarPtrAgora(true, true)) {
-          statusPtr("Foto " + (idx + 1) + " adicionada e salva no mesmo registro do histórico — enviando para a conta. Aguarde “Sincronizado ✓” acima antes de fechar.");
+          statusPtr(window.SESCINC_LOGIN_ATIVO === false
+            ? "Foto " + (idx + 1) + " adicionada e salva no mesmo registro do histórico deste aparelho."
+            : "Foto " + (idx + 1) + " adicionada e salva no mesmo registro do histórico — enviando para a conta. Aguarde “Sincronizado ✓” acima antes de fechar.");
         } else {
-          statusPtr("Foto " + (idx + 1) + " adicionada, mas não coube na memória deste aparelho. Ela está sendo enviada para a conta — aguarde “Sincronizado ✓” acima e não feche a página.");
+          statusPtr(window.SESCINC_LOGIN_ATIVO === false
+            ? "Foto " + (idx + 1) + " adicionada, mas não coube na memória deste aparelho e, sem login, ela não sobe para a conta — salve em PDF agora e não feche a página antes."
+            : "Foto " + (idx + 1) + " adicionada, mas não coube na memória deste aparelho. Ela está sendo enviada para a conta — aguarde “Sincronizado ✓” acima e não feche a página.");
         }
     }
     function lerComFileReader() {
@@ -3752,6 +3789,16 @@
 (function () {
   "use strict";
   /* ================= Entrar (página inicial) + sincronização =================
+     LOGIN DESATIVADO POR ENQUANTO (28/12/2026): com
+     window.SESCINC_LOGIN_ATIVO = false (script logo após o <body>),
+     este módulo inteiro fica desligado — sem tela de entrar, sem
+     nenhuma chamada ao Supabase e sem sincronizar; o app abre direto
+     no Livro e salva só neste aparelho. Nada foi apagado: a sessão
+     guardada, a fila de envios pendentes, a conta e os registros da
+     conta continuam intactos, e as alterações feitas sem login
+     continuam entrando na fila para subirem quando o login voltar.
+     Para reativar: SESCINC_LOGIN_ATIVO = true. Abaixo, o
+     comportamento original com login:
      A página inicial é a de entrar: sem sessão, Livro, PTR e Histórico
      ficam escondidos; com sessão salva, entra direto; sair volta para
      a tela de entrar. Com login (Supabase), a sincronização é
@@ -3769,6 +3816,7 @@
      o erro de verdade, nunca "sincronizado" sem ter subido.
      A chave abaixo é a publishable (pública): quem protege os dados é
      o login + as regras da tabela (só usuário autenticado acessa). */
+  var LOGIN_ATIVO = window.SESCINC_LOGIN_ATIVO !== false;
   var SUPABASE_URL = "https://nlqigwacrfjaaqldcerw.supabase.co";
   var SUPABASE_CHAVE = "sb_publishable_gIlFaScLmZIMoUhsxj989A_6fYcw5-x";
   var CHAVE_SESSAO = "sescinc.sync.sessao.v1";
@@ -3796,7 +3844,9 @@
   }
 
   /* ---------- Sessão e pendências ---------- */
-  var sessao = lerLocal(CHAVE_SESSAO);
+  /* Sem login, a sessão guardada fica intacta no aparelho, só não é
+     usada (não sincroniza e não é apagada). */
+  var sessao = LOGIN_ATIVO ? lerLocal(CHAVE_SESSAO) : null;
   if (!sessao || !sessao.access_token || !sessao.user) sessao = null;
   var pendentes = lerLocal(CHAVE_PENDENTES);
   if (!pendentes || typeof pendentes !== "object") pendentes = {};
@@ -3811,6 +3861,7 @@
     gravarPendentes();
   }
   function gravarSessao() {
+    if (!LOGIN_ATIVO) return; /* nunca apaga a sessão guardada sem login */
     if (sessao) gravarLocal(CHAVE_SESSAO, sessao);
     else { try { localStorage.removeItem(CHAVE_SESSAO); } catch (e) {} }
   }
@@ -3838,6 +3889,7 @@
       Object.keys(pendentes.salvar.ptr).length;
   }
   function textoStatus() {
+    if (!LOGIN_ATIVO) return "Sem login por enquanto — salvo só neste aparelho; não sincroniza entre celular e computador.";
     if (!sessao) return "Entre para fazer o Livro e o PTR, com o histórico igual no celular e no computador.";
     if (estadoSync === "salvando") return "Salvando no histórico e sincronizando com a sua conta…";
     if (estadoSync === "sem-conexao") return "Sem conexão — salvo neste aparelho e no histórico" +
@@ -3869,8 +3921,15 @@
     return txt ? txt.slice(0, 220) : "erro desconhecido";
   }
   function atualizarUI() {
-    /* Porta do app: sem sessão só a tela de entrar; logado, o app inteiro */
-    document.body.dataset.autenticado = sessao ? "sim" : "nao";
+    /* Porta do app: sem login (desativado) abre direto; com login, sem
+       sessão só a tela de entrar e logado o app inteiro. */
+    document.body.dataset.login = LOGIN_ATIVO ? "ativo" : "desativado";
+    document.body.dataset.autenticado = (!LOGIN_ATIVO || sessao) ? "sim" : "nao";
+    $("btn-sync").hidden = !LOGIN_ATIVO;
+    var dicaPdf = $("dica-pdf");
+    if (dicaPdf) dicaPdf.innerHTML = LOGIN_ATIVO
+      ? "“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4). Toda alteração já salva no histórico e sincroniza automaticamente com a sua conta."
+      : "“Salvar em PDF” abre a janela de impressão: escolha <b>Salvar como PDF</b> (papel A4). Toda alteração já salva automaticamente no histórico deste aparelho.";
     var offline = $("entrar-offline");
     if (offline) offline.hidden = !!sessao || navigator.onLine !== false;
     var btn = $("btn-sync");
@@ -4380,7 +4439,7 @@
      entrar, ao abrir já logado, ao abrir o Histórico, quando a
      internet volta, ao voltar para a aba e periodicamente. */
   function sincronizarAutomatico() {
-    if (!sessao) return Promise.resolve();
+    if (!LOGIN_ATIVO || !sessao) return Promise.resolve(); /* sem login: não sincroniza */
     if (sincronizando) { repetirDepois = true; return Promise.resolve(); }
     sincronizando = true;
     definirEstado("salvando");
@@ -4404,7 +4463,7 @@
      repete ao terminar. Devolve a promessa para quem precisa esperar
      (sair da conta só depois de tentar enviar). */
   function enviarPendentesAgora() {
-    if (!sessao) return Promise.resolve();
+    if (!LOGIN_ATIVO || !sessao) return Promise.resolve(); /* sem login: fila fica guardada */
     clearTimeout(timerEnvio);
     if (sincronizando) { repetirDepois = true; return Promise.resolve(); }
     sincronizando = true;
@@ -4416,7 +4475,7 @@
   /* Debounce curto: digitar não vira um envio por tecla, mas toda
      alteração sobe em ~1 segundo, sem botão e sem esperar o PDF. */
   function agendarEnvio() {
-    if (!sessao) return;
+    if (!LOGIN_ATIVO || !sessao) return;
     if (navigator.onLine === false) { definirEstado("sem-conexao"); agendarRetry(); return; }
     definirEstado("salvando");
     clearTimeout(timerEnvio);
@@ -4424,7 +4483,8 @@
   }
 
   /* Toda alteração no Livro ou no PTR: já está no histórico local e
-     entra na fila para subir automaticamente. */
+     entra na fila para subir automaticamente. Sem login, ela só fica
+     na fila guardada (não sobe) e sobe quando o login for reativado. */
   window.addEventListener("registro-alterado", function (e) {
     if (!e.detail || !e.detail.registro || !pendentes.salvar[e.detail.tipo]) return;
     var reg = e.detail.registro;
@@ -4749,6 +4809,7 @@
 
   /* ---------- Modal ---------- */
   function abrirModal() {
+    if (!LOGIN_ATIVO) return; /* sem login: modal da conta não abre */
     mostrarErro("", "sync");
     $("sync-aviso").hidden = true;
     atualizarUI();
@@ -4805,8 +4866,8 @@
      antes de sincronizar; sem link, já logado baixa sozinho ao abrir.
      Se o app já estava aberto na aba, o link só muda o # do endereço
      sem recarregar — por isso também escuta a mudança do hash. */
-  window.addEventListener("hashchange", function () { processarLinkEmail(); });
-  if (!processarLinkEmail() && sessao) sincronizarAutomatico();
+  window.addEventListener("hashchange", function () { if (LOGIN_ATIVO) processarLinkEmail(); });
+  if (LOGIN_ATIVO && !processarLinkEmail() && sessao) sincronizarAutomatico();
 })();
 </script>
 </body>

@@ -353,6 +353,7 @@
   .ass-area .vazio { color: #888; font-size: 14px; }
   .ass-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   .ass-botoes .btn-acao { margin: 0; }
+  .ass-dica { margin: 9px 0 0; font-size: 12.5px; line-height: 1.4; color: #555; }
   .ass-linha-print { display: none; }
 
   .rodape { text-align: center; color: #3c4a63; font-size: 13.5px; margin-top: 22px; line-height: 1.5; }
@@ -973,7 +974,7 @@ window.SESCINC_LOGIN_ATIVO = false;
 <header class="toolbar no-print">
   <div class="linha">
     <div class="titulo">Livro de Serviço SESCINC – SBPS
-      <small id="status-salvo">Nomes guardados por equipe — ao fechar e abrir, o Livro vem limpo, só com os nomes da equipe</small>
+      <small id="status-salvo">Nomes e assinaturas guardados por equipe — ao fechar e abrir, Livro e PTR vêm limpos, só com os nomes e as assinaturas da equipe</small>
     </div>
     <div class="acoes">
       <button type="button" class="btn" id="btn-novo">Novo plantão</button>
@@ -988,7 +989,7 @@ window.SESCINC_LOGIN_ATIVO = false;
     <button type="button" class="aba aba-pequena" id="aba-historico" role="tab" aria-selected="false" aria-controls="pagina-historico">Histórico</button>
   </nav>
   <div class="toolbar-ajuda">
-    <p class="dica" id="dica-pdf">“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro, só os nomes de cada equipe ficam guardados — ao fechar e abrir, o resto vem limpo e o plantão preenchido fica no histórico (30 dias).</p>
+    <p class="dica" id="dica-pdf">“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro e no PTR, os nomes e as assinaturas de cada equipe ficam guardados neste aparelho — ao fechar e abrir, o resto vem limpo, já com os nomes e as assinaturas da equipe, e o documento preenchido fica no histórico (30 dias). “Limpar” uma assinatura apaga também a guardada.</p>
     <p class="dica" id="sync-status" role="status">Sem login por enquanto — salvo só neste aparelho; não sincroniza entre celular e computador.</p>
   </div>
 </header>
@@ -1201,6 +1202,7 @@ window.SESCINC_LOGIN_ATIVO = false;
               <button type="button" class="btn-acao" id="ptr-responsavel-imagem">Enviar imagem</button>
               <button type="button" class="btn-acao perigo" id="ptr-responsavel-limpar" style="display:none">Limpar</button>
             </div>
+            <p class="ass-dica no-print">Nome e assinatura guardados neste aparelho para o próximo PTR. “Limpar” apaga também a assinatura guardada.</p>
           </div>
           <div class="ptr-gerente">
             <label>Nome — Gerente<input type="text" class="entrada maiusc" id="ptr-gerente-nome" aria-label="Nome do gerente" placeholder="Nome do gerente" /></label>
@@ -1210,6 +1212,7 @@ window.SESCINC_LOGIN_ATIVO = false;
               <button type="button" class="btn-acao" id="ptr-gerente-imagem">Enviar imagem</button>
               <button type="button" class="btn-acao perigo" id="ptr-gerente-limpar" style="display:none">Limpar</button>
             </div>
+            <p class="ass-dica no-print">Nome e assinatura guardados neste aparelho para o próximo PTR. “Limpar” apaga também a assinatura guardada.</p>
           </div>
         </div>
       </div>
@@ -1227,7 +1230,7 @@ window.SESCINC_LOGIN_ATIVO = false;
 <section class="historico no-print" id="painel-historico" aria-label="Histórico de plantões">
   <div class="caixa">
     <h2>Histórico de plantões</h2>
-    <p id="hist-desc-livro">Plantões deste aparelho/navegador. Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar. Ao fechar e abrir de novo, o Livro abre limpo, só com os nomes da última equipe; o plantão preenchido continua aqui para abrir. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro.</p>
+    <p id="hist-desc-livro">Plantões deste aparelho/navegador. Ao preencher o Livro, o plantão entra aqui automaticamente e vai sendo atualizado — não precisa guardar. Ao fechar e abrir de novo, o Livro abre limpo, só com os nomes e a assinatura do BA-CE da última equipe; o plantão preenchido continua aqui para abrir. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro.</p>
     <p class="hist-aviso">Cada plantão fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca" placeholder="Buscar por data, equipe ou nome…" aria-label="Buscar no histórico" autocomplete="off" />
@@ -1240,7 +1243,7 @@ window.SESCINC_LOGIN_ATIVO = false;
 <section class="historico no-print" id="painel-historico-ptr" aria-label="Histórico de PTR">
   <div class="caixa">
     <h2>Histórico de PTR-BA</h2>
-    <p id="hist-desc-ptr">Treinamentos deste aparelho/navegador. Ao preencher o PTR, ele entra aqui automaticamente e vai sendo atualizado — não precisa guardar. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro.</p>
+    <p id="hist-desc-ptr">Treinamentos deste aparelho/navegador. Ao preencher o PTR, ele entra aqui automaticamente e vai sendo atualizado — não precisa guardar. Ao fechar e abrir de novo, o PTR abre limpo, só com os nomes e as assinaturas da última equipe (e do responsável e do gerente); o PTR preenchido continua aqui para abrir. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro.</p>
     <p class="hist-aviso">Cada PTR fica no histórico por 30 dias e depois sai automaticamente. Para guardar por mais tempo, baixe o PDF.</p>
     <div class="hist-controles">
       <input type="search" class="hist-busca" id="hist-busca-ptr" placeholder="Buscar por data, equipe, assunto ou nome…" aria-label="Buscar no histórico do PTR" autocomplete="off" />
@@ -1339,6 +1342,365 @@ window.SESCINC_LOGIN_ATIVO = false;
 <input type="file" id="arquivo-assinatura" accept="image/*" style="display:none" />
 <input type="file" id="arquivo-assinatura-ptr" accept="image/*" style="display:none" />
 <script type="application/json" id="estado-inicial"></script>
+
+<script>
+(function () {
+  "use strict";
+  /* ================= Cadastro guardado: nomes e assinaturas =================
+     Nomes por equipe (Alfa, Bravo, Charlie e Delta) já ficavam guardados
+     para o Livro abrir limpo só com os nomes. Agora o mesmo vale para o
+     PTR e para as assinaturas (desenhadas ou em imagem), com ciência e
+     autorização de todos — só os 4 chefes usam o site:
+     - cada função de cada equipe guarda nome e assinatura, e o cadastro
+       é o mesmo no Livro e no PTR (a ordem das funções muda entre os
+       dois documentos; o mapa abaixo liga cada linha do PTR à função
+       correspondente da guarnição do Livro);
+     - responsável pela instrução e gerente do PTR guardam nome e
+       assinatura (não são de uma equipe só: valem para qualquer equipe);
+     - ao fechar e abrir, Livro e PTR vêm limpos — só equipe, nomes e
+       assinaturas guardados; o documento preenchido continua no
+       histórico (30 dias), sem ser apagado nem alterado pelo cadastro;
+     - a assinatura guardada só volta para a tela se o nome da função
+       continuar sendo o de quem assinou: trocar o nome por outra pessoa
+       não leva a assinatura antiga junto;
+     - "Limpar" uma assinatura apaga também a guardada (com confirmação
+       na tela); assinar de novo ou enviar outra imagem substitui a
+       guardada. O histórico já salvo não muda. */
+  var CHAVE_NOMES = "livroSescincSbps.nomesEquipes.v1";
+  var CHAVE_ASSINATURAS = "sescinc.assinaturasGuardadas.v1";
+  var EQUIPES = ["Alfa", "Bravo", "Charlie", "Delta"];
+  var GRUPOS = [
+    { chave: "faisca1", qtd: 3 }, { chave: "faisca2", qtd: 3 },
+    { chave: "crs", qtd: 4 }, { chave: "oc", qtd: 1 }
+  ];
+  /* Linha do PTR -> [grupo, índice] da guarnição do Livro:
+     PTR:  BA-CE, BA-MC, BA-MC, BA-2, BA-2, BA-2, OC, BA-LR, BA-RE x3
+     Livro: Faísca 1 (BA-CE, BA-MC, BA-02), Faísca 2 (BA-MC, BA-02, BA-02),
+            CRS (BA-LR, BA-RE x3), OC */
+  var MAPA_PTR = [
+    ["faisca1", 0], ["faisca1", 1], ["faisca2", 0],
+    ["faisca1", 2], ["faisca2", 1], ["faisca2", 2],
+    ["oc", 0], ["crs", 0], ["crs", 1], ["crs", 2], ["crs", 3]
+  ];
+
+  function lerLocal(chave) {
+    try { var v = localStorage.getItem(chave); return v ? JSON.parse(v) : null; }
+    catch (e) { return null; }
+  }
+  function gravarLocal(chave, valor) {
+    try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
+    catch (e) { return false; }
+  }
+  function chaveNome(nome) {
+    return String(nome || "").trim().replace(/\s+/g, " ").toUpperCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function equipePadraoDe(f) {
+    if (!f || typeof f !== "object") return "";
+    var nome = String(f.equipe === "livre" ? (f.equipeLivre || "") : (f.equipe || ""))
+      .trim().toLowerCase();
+    for (var i = 0; i < EQUIPES.length; i++) {
+      if (EQUIPES[i].toLowerCase() === nome) return EQUIPES[i];
+    }
+    return "";
+  }
+  function avisar(origem, tipo) {
+    window.dispatchEvent(new CustomEvent("cadastro-alterado", {
+      detail: { origem: origem || "", tipo: tipo || "" }
+    }));
+  }
+
+  /* ---------- Nomes por equipe (mesma chave de sempre) ---------- */
+  function nomesVazios() {
+    var out = {};
+    GRUPOS.forEach(function (g) {
+      out[g.chave] = [];
+      for (var i = 0; i < g.qtd; i++) out[g.chave].push("");
+    });
+    return out;
+  }
+  function normalizarNomes(raw) {
+    var out = { ultimaEquipe: "", equipes: {} };
+    EQUIPES.forEach(function (eq) { out.equipes[eq] = nomesVazios(); });
+    if (!raw || typeof raw !== "object") return out;
+    if (EQUIPES.indexOf(raw.ultimaEquipe) !== -1) out.ultimaEquipe = raw.ultimaEquipe;
+    var origem = raw.equipes && typeof raw.equipes === "object" ? raw.equipes : {};
+    EQUIPES.forEach(function (eq) {
+      var fonte = origem[eq] && typeof origem[eq] === "object" ? origem[eq] : {};
+      GRUPOS.forEach(function (g) {
+        var lista = Array.isArray(fonte[g.chave]) ? fonte[g.chave] : [];
+        for (var i = 0; i < g.qtd; i++) {
+          var item = lista[i];
+          out.equipes[eq][g.chave][i] =
+            typeof item === "string" ? item
+              : (item && typeof item.nome === "string" ? item.nome : "");
+        }
+      });
+    });
+    return out;
+  }
+  function lerNomes() { return normalizarNomes(lerLocal(CHAVE_NOMES)); }
+  function gravarNomes(nomes, origem, tipo) {
+    var ok = gravarLocal(CHAVE_NOMES, normalizarNomes(nomes));
+    avisar(origem, tipo || "nome");
+    return ok;
+  }
+
+  /* ---------- Assinaturas guardadas ---------- */
+  function slotVazio() { return { nome: "", imagem: "" }; }
+  function normalizarSlot(raw) {
+    return {
+      nome: raw && typeof raw.nome === "string" ? raw.nome : "",
+      imagem: raw && typeof raw.imagem === "string" ? raw.imagem : ""
+    };
+  }
+  function normalizarPapel(raw) {
+    var slot = normalizarSlot(raw);
+    return {
+      ultimoNome: raw && typeof raw.ultimoNome === "string" ? raw.ultimoNome : slot.nome,
+      nome: slot.nome, imagem: slot.imagem
+    };
+  }
+  function normalizarAssinaturas(raw) {
+    var out = {
+      equipes: {}, responsavel: normalizarPapel(raw && raw.responsavel),
+      gerente: normalizarPapel(raw && raw.gerente),
+      semeadoAssinaturas: !!(raw && raw.semeadoAssinaturas),
+      semeadoNomesPtr: !!(raw && raw.semeadoNomesPtr)
+    };
+    var origem = raw && raw.equipes && typeof raw.equipes === "object" ? raw.equipes : {};
+    EQUIPES.forEach(function (eq) {
+      out.equipes[eq] = {};
+      var fonte = origem[eq] && typeof origem[eq] === "object" ? origem[eq] : {};
+      GRUPOS.forEach(function (g) {
+        var lista = Array.isArray(fonte[g.chave]) ? fonte[g.chave] : [];
+        out.equipes[eq][g.chave] = [];
+        for (var i = 0; i < g.qtd; i++) out.equipes[eq][g.chave].push(normalizarSlot(lista[i]));
+      });
+    });
+    return out;
+  }
+  function temAlgumaAssinatura(cadastro) {
+    var achou = !!(cadastro.responsavel.imagem || cadastro.gerente.imagem);
+    EQUIPES.forEach(function (eq) {
+      GRUPOS.forEach(function (g) {
+        cadastro.equipes[eq][g.chave].forEach(function (slot) {
+          if (slot.imagem) achou = true;
+        });
+      });
+    });
+    return achou;
+  }
+
+  /* Primeira vez com assinaturas guardadas: aproveita as assinaturas que
+     já estão no Livro/PTR abertos e nos históricos (a mais recente de
+     cada pessoa vence), para ninguém precisar assinar tudo de novo.
+     Depois disso vale só o cadastro: limpar uma assinatura não a faz
+     voltar do histórico. */
+  function aplicarDocLivro(cadastro, f) {
+    var eq = equipePadraoDe(f);
+    if (!eq || !f) return;
+    var ass = Array.isArray(f.assinaturas) ? f.assinaturas[0] : null;
+    if (ass && ass.imagem) {
+      var nomeGuar = f.faisca1 && f.faisca1[0] ? f.faisca1[0].nome : "";
+      cadastro.equipes[eq].faisca1[0] = { nome: ass.nome || nomeGuar || "", imagem: ass.imagem };
+    }
+  }
+  function aplicarDocPtr(cadastro, f) {
+    if (!f) return;
+    var eq = equipePadraoDe(f);
+    if (eq && Array.isArray(f.bas)) {
+      f.bas.slice(0, MAPA_PTR.length).forEach(function (b, i) {
+        if (b && b.assinatura) {
+          cadastro.equipes[eq][MAPA_PTR[i][0]][MAPA_PTR[i][1]] =
+            { nome: b.nome || "", imagem: b.assinatura };
+        }
+      });
+    }
+    [["responsavel", "responsavelNome", "responsavelAssinatura"],
+     ["gerente", "gerenteNome", "gerenteAssinatura"]].forEach(function (p) {
+      if (f[p[1]]) cadastro[p[0]].ultimoNome = f[p[1]];
+      if (f[p[2]]) {
+        cadastro[p[0]].nome = f[p[1]] || cadastro[p[0]].nome || "";
+        cadastro[p[0]].imagem = f[p[2]];
+      }
+    });
+  }
+  function semearAssinaturas(cadastro) {
+    var docs = [];
+    [["livro", "livroSescincSbps.historico.v1"],
+     ["ptr", "ptrSescincSbps.historico.v1"]].forEach(function (par) {
+      var hist = lerLocal(par[1]);
+      if (!Array.isArray(hist)) return;
+      hist.forEach(function (h) {
+        if (h && h.form && typeof h.form === "object") {
+          docs.push({ tipo: par[0], form: h.form,
+            quando: Number(h.atualizadoEm) || Number(h.id) / 1000 || 0 });
+        }
+      });
+    });
+    docs.sort(function (a, b) { return a.quando - b.quando; });
+    docs.forEach(function (d) {
+      if (d.tipo === "livro") aplicarDocLivro(cadastro, d.form);
+      else aplicarDocPtr(cadastro, d.form);
+    });
+    try {
+      var txt = document.getElementById("estado-inicial").textContent.trim();
+      if (txt) aplicarDocLivro(cadastro, JSON.parse(txt));
+    } catch (e) { /* sem livro embutido */ }
+    aplicarDocLivro(cadastro, lerLocal("livroSescincSbps.atual.v1"));
+    aplicarDocPtr(cadastro, lerLocal("ptrSescincSbps.atual.v1"));
+    if (temAlgumaAssinatura(cadastro)) cadastro.semeadoAssinaturas = true;
+    return cadastro;
+  }
+
+  var cacheAssinaturas = null;
+  function lerAssinaturas() {
+    if (cacheAssinaturas) return cacheAssinaturas;
+    var guardado = lerLocal(CHAVE_ASSINATURAS);
+    if (guardado && typeof guardado === "object") {
+      cacheAssinaturas = normalizarAssinaturas(guardado);
+    } else {
+      cacheAssinaturas = semearAssinaturas(normalizarAssinaturas(null));
+      gravarLocal(CHAVE_ASSINATURAS, cacheAssinaturas);
+    }
+    return cacheAssinaturas;
+  }
+  function gravarAssinaturas(origem, tipo) {
+    cacheAssinaturas = normalizarAssinaturas(cacheAssinaturas);
+    var ok = gravarLocal(CHAVE_ASSINATURAS, cacheAssinaturas);
+    avisar(origem, tipo || "assinatura");
+    return ok;
+  }
+  /* Sincronização baixou registros depois da primeira abertura e ainda
+     não havia assinatura nenhuma guardada: aproveita as que desceram. */
+  function semearSeVazio(origem) {
+    var cadastro = lerAssinaturas();
+    if (cadastro.semeadoAssinaturas || temAlgumaAssinatura(cadastro)) return false;
+    semearAssinaturas(cadastro);
+    if (!temAlgumaAssinatura(cadastro)) return false;
+    gravarAssinaturas(origem || "semeadura", "assinatura");
+    return true;
+  }
+
+  function slotDe(equipe, grupo, indice) {
+    var cadastro = lerAssinaturas();
+    if (EQUIPES.indexOf(equipe) === -1 || !cadastro.equipes[equipe][grupo]) return slotVazio();
+    return cadastro.equipes[equipe][grupo][indice] || slotVazio();
+  }
+  /* A assinatura guardada só volta se quem está na função continua sendo
+     quem assinou (nome igual, sem importar caixa/acento). */
+  function imagemPara(equipe, grupo, indice, nomeAtual) {
+    var slot = slotDe(equipe, grupo, indice);
+    if (!slot.imagem || !chaveNome(nomeAtual)) return "";
+    if (chaveNome(slot.nome) && chaveNome(slot.nome) !== chaveNome(nomeAtual)) return "";
+    return slot.imagem;
+  }
+  function definirAssinatura(equipe, grupo, indice, nome, imagem, origem) {
+    if (EQUIPES.indexOf(equipe) === -1 || !imagem) return false;
+    var cadastro = lerAssinaturas();
+    if (!cadastro.equipes[equipe][grupo]) return false;
+    cadastro.equipes[equipe][grupo][indice] = { nome: nome || "", imagem: imagem };
+    cadastro.semeadoAssinaturas = true;
+    return gravarAssinaturas(origem, "assinatura");
+  }
+  /* Apaga a guardada só se ela é a mesma que está na tela: limpar um
+     registro antigo do histórico não apaga a assinatura atual guardada. */
+  function limparAssinatura(equipe, grupo, indice, imagemNaTela, origem) {
+    var slot = slotDe(equipe, grupo, indice);
+    if (!slot.imagem || (imagemNaTela && slot.imagem !== imagemNaTela)) return false;
+    var cadastro = lerAssinaturas();
+    cadastro.equipes[equipe][grupo][indice] = slotVazio();
+    cadastro.semeadoAssinaturas = true;
+    gravarAssinaturas(origem, "assinatura");
+    return true;
+  }
+  /* Correção da grafia do nome mantém a assinatura ligada à pessoa. */
+  function renomearAssinatura(equipe, grupo, indice, imagem, nomeNovo, origem) {
+    var slot = slotDe(equipe, grupo, indice);
+    if (!slot.imagem || slot.imagem !== imagem || slot.nome === nomeNovo) return false;
+    var cadastro = lerAssinaturas();
+    cadastro.equipes[equipe][grupo][indice] = { nome: nomeNovo || "", imagem: imagem };
+    gravarAssinaturas(origem, "nome");
+    return true;
+  }
+
+  function papelDe(papel) { return lerAssinaturas()[papel]; }
+  function imagemPapelPara(papel, nomeAtual) {
+    var guardado = papelDe(papel);
+    if (!guardado.imagem || !chaveNome(nomeAtual)) return "";
+    if (chaveNome(guardado.nome) && chaveNome(guardado.nome) !== chaveNome(nomeAtual)) return "";
+    return guardado.imagem;
+  }
+  function definirNomePapel(papel, nome, origem) {
+    var cadastro = lerAssinaturas();
+    if (cadastro[papel].ultimoNome === nome) return false;
+    cadastro[papel].ultimoNome = nome || "";
+    gravarAssinaturas(origem, papel);
+    return true;
+  }
+  function definirAssinaturaPapel(papel, nome, imagem, origem) {
+    if (!imagem) return false;
+    var cadastro = lerAssinaturas();
+    cadastro[papel] = { ultimoNome: nome || cadastro[papel].ultimoNome || "",
+      nome: nome || "", imagem: imagem };
+    cadastro.semeadoAssinaturas = true;
+    return gravarAssinaturas(origem, papel);
+  }
+  function limparAssinaturaPapel(papel, imagemNaTela, origem) {
+    var guardado = papelDe(papel);
+    if (!guardado.imagem || (imagemNaTela && guardado.imagem !== imagemNaTela)) return false;
+    var cadastro = lerAssinaturas();
+    cadastro[papel] = { ultimoNome: cadastro[papel].ultimoNome || "", nome: "", imagem: "" };
+    cadastro.semeadoAssinaturas = true;
+    gravarAssinaturas(origem, papel);
+    return true;
+  }
+  function renomearAssinaturaPapel(papel, imagem, nomeNovo, origem) {
+    var guardado = papelDe(papel);
+    if (!guardado.imagem || guardado.imagem !== imagem || guardado.nome === nomeNovo) return false;
+    var cadastro = lerAssinaturas();
+    cadastro[papel].nome = nomeNovo || "";
+    cadastro[papel].ultimoNome = nomeNovo || "";
+    gravarAssinaturas(origem, papel);
+    return true;
+  }
+
+  /* Outra aba do mesmo aparelho alterou o cadastro: relê e avisa
+     Livro e PTR para mostrarem o cadastro novo se estiverem limpos. */
+  window.addEventListener("storage", function (e) {
+    if (e.key === CHAVE_ASSINATURAS) {
+      cacheAssinaturas = normalizarAssinaturas(lerLocal(CHAVE_ASSINATURAS));
+      avisar("outra-aba", "assinatura");
+    } else if (e.key === CHAVE_NOMES) {
+      avisar("outra-aba", "nome");
+    }
+  });
+
+  window.SescincCadastro = {
+    EQUIPES: EQUIPES, GRUPOS: GRUPOS, MAPA_PTR: MAPA_PTR,
+    CHAVE_NOMES: CHAVE_NOMES, CHAVE_ASSINATURAS: CHAVE_ASSINATURAS,
+    chaveNome: chaveNome, equipePadraoDe: equipePadraoDe, avisar: avisar,
+    lerNomes: lerNomes, gravarNomes: gravarNomes, nomesVazios: nomesVazios,
+    lerAssinaturas: lerAssinaturas, gravarAssinaturas: gravarAssinaturas,
+    semearSeVazio: semearSeVazio, temAlgumaAssinatura: function () {
+      return temAlgumaAssinatura(lerAssinaturas());
+    },
+    slotDe: slotDe, imagemPara: imagemPara,
+    definirAssinatura: definirAssinatura, limparAssinatura: limparAssinatura,
+    renomearAssinatura: renomearAssinatura,
+    papelDe: papelDe, imagemPapelPara: imagemPapelPara,
+    definirNomePapel: definirNomePapel,
+    definirAssinaturaPapel: definirAssinaturaPapel,
+    limparAssinaturaPapel: limparAssinaturaPapel,
+    renomearAssinaturaPapel: renomearAssinaturaPapel
+  };
+  /* Já semeia na abertura, antes de Livro e PTR limparem a tela:
+     as assinaturas do documento aberto e do histórico entram no
+     cadastro e voltam preenchidas no documento limpo. */
+  lerAssinaturas();
+})();
+</script>
 
 <script>
 (function () {
@@ -1534,14 +1896,15 @@ window.SESCINC_LOGIN_ATIVO = false;
     if (historico.length !== antes) gravarLocal(CHAVE_HIST, historico);
   }
 
-  /* ---------- Nomes guardados por equipe ----------
-     Só os nomes da guarnição ficam guardados, separados por equipe
-     (Alfa, Bravo, Charlie e Delta), junto com a última equipe usada.
+  /* ---------- Nomes e assinatura guardados por equipe ----------
+     Os nomes da guarnição e a assinatura do BA-CE ficam guardados,
+     separados por equipe (Alfa, Bravo, Charlie e Delta), junto com a
+     última equipe usada — o mesmo cadastro do PTR (SescincCadastro).
      Ao fechar e abrir de novo, o Livro abre limpo — turno, atividades,
-     ocorrências, KM, conferência, assinatura, tudo em branco — e só
-     os nomes da última equipe já vêm preenchidos nas funções. Trocar
-     de equipe troca os nomes na hora. O plantão já preenchido não se
-     perde: ele continua no histórico (30 dias) para abrir de novo. */
+     ocorrências, KM, conferência, tudo em branco — e só os nomes da
+     última equipe e a assinatura do BA-CE já vêm preenchidos. Trocar
+     de equipe troca os nomes e a assinatura na hora. O plantão já
+     preenchido não se perde: ele continua no histórico (30 dias). */
   var EQUIPES_PADRAO = ["Alfa", "Bravo", "Charlie", "Delta"];
   function equipePadraoDe(f) {
     if (!f || typeof f !== "object") return "";
@@ -1589,6 +1952,30 @@ window.SESCINC_LOGIN_ATIVO = false;
   }
   function gravarNomesEquipes() {
     gravarLocal(CHAVE_NOMES, nomesEquipes);
+    /* O PTR usa o mesmo cadastro: se ele estiver limpo, já mostra os
+       nomes/equipe novos sem precisar fechar e abrir. */
+    window.SescincCadastro.avisar("livro", "nome");
+  }
+  /* Assinatura guardada do BA-CE da equipe: só volta se o nome do
+     BA-CE continua sendo o de quem assinou. */
+  function aplicarAssinaturaCe(f, equipe) {
+    var nomeCe = f.faisca1 && f.faisca1[0] ? f.faisca1[0].nome : "";
+    f.assinaturas = [{
+      nome: nomeCe || "", funcao: "BA-CE",
+      imagem: equipe
+        ? window.SescincCadastro.imagemPara(equipe, "faisca1", 0, nomeCe) : ""
+    }];
+  }
+  function guardarAssinaturaCe(imagem, imagemAnterior) {
+    var eq = equipePadraoDe(form);
+    if (!eq) return; /* sem equipe padrão, a assinatura fica só neste plantão */
+    var nome = form.assinaturas[0].nome ||
+      (form.faisca1[0] ? form.faisca1[0].nome : "");
+    if (imagem) {
+      window.SescincCadastro.definirAssinatura(eq, "faisca1", 0, nome, imagem, "livro");
+    } else {
+      window.SescincCadastro.limparAssinatura(eq, "faisca1", 0, imagemAnterior, "livro");
+    }
   }
   /* Primeira vez com esta regra: aproveita os nomes que já estão no
      plantão aberto e no histórico, equipe por equipe, para ninguém
@@ -1622,13 +2009,15 @@ window.SESCINC_LOGIN_ATIVO = false;
     });
   }
   /* Livro limpo de abertura: data de hoje, CAT padrão e só a equipe
-     (a última usada) com os nomes dela já nas funções. */
+     (a última usada) com os nomes dela nas funções e a assinatura
+     guardada do BA-CE já preenchida. */
   function livroLimpoComNomes(equipe) {
     var f = emBranco();
     f._histModelo = true;
     if (EQUIPES_PADRAO.indexOf(equipe) !== -1) {
       f.equipe = equipe;
       aplicarNomes(f, nomesEquipes.equipes[equipe]);
+      aplicarAssinaturaCe(f, equipe);
     }
     return f;
   }
@@ -1679,7 +2068,8 @@ window.SESCINC_LOGIN_ATIVO = false;
 
   nomesEquipes = carregarNomesEquipes(salvoLocal, estadoInicial, historico);
   gravarNomesEquipes();
-  /* Abertura do Livro: limpo, só com os nomes da última equipe, mesmo
+  /* Abertura do Livro: limpo, só com os nomes e a assinatura do BA-CE
+     da última equipe, mesmo
      que o aparelho tenha um plantão preenchido guardado — ele continua
      no histórico para abrir de novo. A única exceção é um arquivo com
      um livro embutido ainda não aberto neste aparelho: ele mostra o
@@ -1713,8 +2103,9 @@ window.SESCINC_LOGIN_ATIVO = false;
   /* ---------- Histórico automático ----------
      Ao preencher, o plantão já fica no histórico: um único registro por
      plantão (form._histId), atualizado a cada salvamento, sem duplicar a
-     cada digitação. Não entra: livro em branco, o modelo de "Novo plantão"
-     (só os nomes mantidos, até a primeira edição) e o plantão que a pessoa
+     cada digitação. Não entra: livro em branco, o modelo limpo de
+     abertura/"Novo plantão" (só nomes e assinatura guardados, até
+     preencher algo do plantão) e o plantão que a pessoa
      excluiu do histórico estando aberto (_histIgnorar). */
   function temConteudoLivro(f) {
     /* Equipe e nomes sozinhos não são um plantão: são o cadastro que
@@ -1733,9 +2124,10 @@ window.SESCINC_LOGIN_ATIVO = false;
       var d = f.viaturas && f.viaturas[v.chave];
       return d && (d.km || (d.combustivel !== null && d.combustivel !== undefined));
     })) return true;
-    return (f.assinaturas || []).some(function (a) {
-      return a && (String(a.nome || "").trim() || a.imagem);
-    });
+    /* Nomes e assinatura do BA-CE sozinhos não são um plantão: são o
+       cadastro guardado que abre preenchido. O registro nasce quando
+       algo do plantão é preenchido. */
+    return false;
   }
   var avisoMergeLivro = "";
   function imagensLivro(f) {
@@ -1868,7 +2260,8 @@ window.SESCINC_LOGIN_ATIVO = false;
   var timerSalvar = null;
   function salvarAgora(edicao, imediato) {
     clearTimeout(timerSalvar);
-    if (edicao) delete form._histModelo;
+    /* Editar só nome/assinatura guardados não cria plantão no histórico */
+    if (edicao && temConteudoLivro(form)) delete form._histModelo;
     var okHistorico = sincronizarHistorico(!!edicao, imediato);
     var okAtual = gravarLocal(CHAVE_ATUAL, form);
     return okHistorico && okAtual;
@@ -1928,6 +2321,14 @@ window.SESCINC_LOGIN_ATIVO = false;
       if (form._histModelo && eqAtual) aplicarNomes(form, nomesEquipes.equipes[eqAtual]);
       gravarNomesEquipes();
     }
+    /* Registros que desceram da conta podem trazer a assinatura do
+       BA-CE: se ainda não havia nenhuma guardada, ela entra no cadastro */
+    window.SescincCadastro.semearSeVazio("livro");
+    if (form._histModelo) {
+      var eqModelo = equipePadraoDe(form);
+      if (eqModelo) aplicarAssinaturaCe(form, eqModelo);
+      renderAssinaturas();
+    }
     renderHistorico(); renderGuarnicao();
     tentarAdotarVersaoNovaLivro();
   });
@@ -1939,12 +2340,42 @@ window.SESCINC_LOGIN_ATIVO = false;
     if (e.key === CHAVE_HIST) {
       window.dispatchEvent(new CustomEvent("sync-recarregar", { detail: { tipo: "livro" } }));
     }
-    if (e.key === CHAVE_NOMES) {
-      nomesEquipes = normalizarNomesEquipes(lerLocal(CHAVE_NOMES));
-      var eq = equipePadraoDe(form);
-      if (form._histModelo && eq) {
-        aplicarNomes(form, nomesEquipes.equipes[eq]);
-        renderGuarnicao();
+    /* CHAVE_NOMES e assinaturas guardadas: o módulo do cadastro avisa
+       pelo evento "cadastro-alterado" (outra aba inclusive) */
+  });
+  /* Cadastro alterado no PTR (ou em outra aba): Livro limpo já mostra
+     nomes, equipe e assinatura novos; plantão já preenchido é um
+     registro e não é sobrescrito — só recebe a assinatura do BA-CE
+     se ela estiver vazia e o nome for o de quem assinou no PTR. */
+  window.addEventListener("cadastro-alterado", function (e) {
+    if (!e.detail || e.detail.origem === "livro") return;
+    nomesEquipes = normalizarNomesEquipes(lerLocal(CHAVE_NOMES));
+    if (form._histModelo) {
+      var ultima = nomesEquipes.ultimaEquipe;
+      if (ultima && ultima !== equipePadraoDe(form)) {
+        form = livroLimpoComNomes(ultima);
+        renderTudo();
+      } else {
+        var eq = equipePadraoDe(form);
+        if (eq) {
+          aplicarNomes(form, nomesEquipes.equipes[eq]);
+          aplicarAssinaturaCe(form, eq);
+        }
+        renderGuarnicao(); renderAssinaturas();
+      }
+      return;
+    }
+    if (e.detail.tipo === "assinatura" && form.assinaturas[0] &&
+        !form.assinaturas[0].imagem) {
+      var eqAtual = equipePadraoDe(form);
+      var nomeCe = form.assinaturas[0].nome ||
+        (form.faisca1[0] ? form.faisca1[0].nome : "");
+      var imagem = eqAtual
+        ? window.SescincCadastro.imagemPara(eqAtual, "faisca1", 0, nomeCe) : "";
+      if (imagem) {
+        form.assinaturas[0].imagem = imagem;
+        if (!form.assinaturas[0].nome) form.assinaturas[0].nome = nomeCe;
+        renderAssinaturas(); salvar();
       }
     }
   });
@@ -1953,7 +2384,7 @@ window.SESCINC_LOGIN_ATIVO = false;
   /* salvar() é o salvamento de uma edição; salvar(false) é só gravar o
      estado atual (abertura da página, abrir do histórico, novo plantão). */
   function salvar(edicao) {
-    if (edicao !== false) delete form._histModelo;
+    if (edicao !== false && temConteudoLivro(form)) delete form._histModelo;
     clearTimeout(timerSalvar);
     timerSalvar = setTimeout(function () {
       var ok = salvarAgora(edicao !== false);
@@ -1966,8 +2397,8 @@ window.SESCINC_LOGIN_ATIVO = false;
           : "Não foi possível salvar neste aparelho (memória cheia?) — confira o status de sincronização acima")
         : form._histModelo
           ? "Livro limpo" + (equipePadraoDe(form)
-            ? " — só os nomes da equipe " + equipePadraoDe(form) + " guardados"
-            : " — os nomes de cada equipe ficam guardados ao selecionar a equipe")
+            ? " — só os nomes e a assinatura do BA-CE da equipe " + equipePadraoDe(form) + " guardados"
+            : " — selecione a equipe para os nomes e a assinatura ficarem guardados")
         : "Salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" +
           String(agora.getMinutes()).padStart(2, "0") + ":" +
           String(agora.getSeconds()).padStart(2, "0") +
@@ -2171,7 +2602,12 @@ window.SESCINC_LOGIN_ATIVO = false;
       '<button type="button" class="btn-acao" data-assinar="0">✎ Assinar desenhando</button>' +
       '<button type="button" class="btn-acao" data-ass-imagem="0">Enviar imagem</button>' +
       (a.imagem ? '<button type="button" class="btn-acao perigo" data-ass-limpar="0">Limpar</button>' : "") +
-      "</div></div>";
+      "</div>" +
+      '<p class="ass-dica no-print">' + (equipePadraoDe(form)
+        ? "Assinatura guardada neste aparelho para o próximo Livro e PTR da equipe " +
+          esc(equipePadraoDe(form)) + ". “Limpar” apaga também a guardada."
+        : "Selecione a equipe (Alfa, Bravo, Charlie ou Delta) para a assinatura ficar guardada para o próximo Livro e PTR.") +
+      "</p></div>";
   }
 
   var histFiltro = "Todas";
@@ -2319,6 +2755,22 @@ window.SESCINC_LOGIN_ATIVO = false;
       var p = t.dataset.pessoa.split(":");
       form[p[0]][Number(p[1])][p[2]] = t.value;
       atualizarNomeDaEquipe(p[0], Number(p[1]), t.value);
+      if (p[0] === "faisca1" && Number(p[1]) === 0) {
+        /* BA-CE da guarnição e quem assina são a mesma pessoa */
+        form.assinaturas[0].nome = t.value;
+        var campoAssNome = document.querySelector('[data-ass="0:nome"]');
+        if (campoAssNome) campoAssNome.value = t.value;
+        if (form._histModelo) {
+          /* Livro limpo: a assinatura guardada só fica se o nome
+             continua sendo o de quem assinou */
+          aplicarAssinaturaCe(form, equipePadraoDe(form));
+          renderAssinaturas();
+        } else if (form.assinaturas[0].imagem) {
+          window.SescincCadastro.renomearAssinatura(
+            equipePadraoDe(form), "faisca1", 0,
+            form.assinaturas[0].imagem, t.value, "livro");
+        }
+      }
     } else if (t.dataset.oc) {
       var o = t.dataset.oc.split(":");
       form.ocorrencias[Number(o[0])][o[1]] = t.value;
@@ -2348,6 +2800,29 @@ window.SESCINC_LOGIN_ATIVO = false;
     } else if (t.dataset.ass) {
       var a = t.dataset.ass.split(":");
       form.assinaturas[Number(a[0])][a[1]] = t.value;
+      if (a[1] === "nome") {
+        form.faisca1[0].nome = t.value;
+        atualizarNomeDaEquipe("faisca1", 0, t.value);
+        var campoCe = document.querySelector('[data-pessoa="faisca1:0:nome"]');
+        if (campoCe) campoCe.value = t.value;
+        if (form._histModelo) {
+          var imagemAntesAss = form.assinaturas[0].imagem;
+          var cursorAss = t.selectionStart;
+          aplicarAssinaturaCe(form, equipePadraoDe(form));
+          if (form.assinaturas[0].imagem !== imagemAntesAss) {
+            renderAssinaturas();
+            var campoAss = document.querySelector('[data-ass="0:nome"]');
+            if (campoAss) {
+              campoAss.focus();
+              try { campoAss.setSelectionRange(cursorAss, cursorAss); } catch (err) {}
+            }
+          }
+        } else if (form.assinaturas[0].imagem) {
+          window.SescincCadastro.renomearAssinatura(
+            equipePadraoDe(form), "faisca1", 0,
+            form.assinaturas[0].imagem, t.value, "livro");
+        }
+      }
     } else { return; }
     salvar();
   });
@@ -2368,6 +2843,11 @@ window.SESCINC_LOGIN_ATIVO = false;
       var p = t.dataset.pessoa.split(":");
       form[p[0]][Number(p[1])][p[2]] = t.value;
       atualizarNomeDaEquipe(p[0], Number(p[1]), t.value);
+      if (p[0] === "faisca1" && Number(p[1]) === 0) {
+        form.assinaturas[0].nome = t.value;
+        if (form._histModelo) aplicarAssinaturaCe(form, equipePadraoDe(form));
+        renderAssinaturas();
+      }
       salvar();
     }
   });
@@ -2387,29 +2867,45 @@ window.SESCINC_LOGIN_ATIVO = false;
     if (d.chip) {
       var atual = form[d.chip];
       if (d.chip === "equipe") {
-        /* Trocar de equipe troca os nomes: guarda os da equipe que sai
-           no cadastro dela e traz os da equipe que entra. Sem equipe
-           (ou "Outra"), os nomes saem da tela — os das equipes padrão
-           continuam guardados e voltam ao selecionar a equipe. */
+        /* Trocar de equipe troca os nomes e a assinatura do BA-CE:
+           guarda os da equipe que sai no cadastro dela e traz os da
+           equipe que entra. Sem equipe (ou "Outra"), nomes e assinatura
+           saem da tela — os das equipes padrão continuam guardados e
+           voltam ao selecionar a equipe. */
         var destino = atual === d.valor ? "" : d.valor;
         var anteriorPadrao = equipePadraoDe(form);
+        var assinaturaNaTela = form.assinaturas[0] ? form.assinaturas[0].imagem : "";
         form.equipe = destino;
         if (EQUIPES_PADRAO.indexOf(destino) !== -1) {
           /* Nomes digitados antes de escolher a equipe não se perdem:
-             se aquela equipe ainda não tem cadastro, eles viram o dela. */
+             se aquela equipe ainda não tem cadastro, eles viram o dela
+             (e a assinatura do BA-CE já feita também). */
           if (!anteriorPadrao && !temAlgumNome(nomesEquipes.equipes[destino]) &&
               temAlgumNome(extrairNomes(form))) {
             nomesEquipes.equipes[destino] = extrairNomes(form);
           }
+          if (!anteriorPadrao && assinaturaNaTela &&
+              !window.SescincCadastro.slotDe(destino, "faisca1", 0).imagem) {
+            var nomeCeTela = form.assinaturas[0].nome || form.faisca1[0].nome;
+            var nomeCeCadastro = nomesEquipes.equipes[destino].faisca1[0] || "";
+            if (!nomeCeCadastro ||
+                window.SescincCadastro.chaveNome(nomeCeCadastro) ===
+                  window.SescincCadastro.chaveNome(nomeCeTela)) {
+              window.SescincCadastro.definirAssinatura(destino, "faisca1", 0,
+                nomeCeTela, assinaturaNaTela, "livro");
+            }
+          }
           aplicarNomes(form, nomesEquipes.equipes[destino]);
+          aplicarAssinaturaCe(form, destino);
           nomesEquipes.ultimaEquipe = destino;
         } else {
           aplicarNomes(form, nomesVazios());
+          aplicarAssinaturaCe(form, "");
           nomesEquipes.ultimaEquipe = "";
           if (destino === "livre") form.equipeLivre = "";
         }
         gravarNomesEquipes();
-        renderTopo(); renderGuarnicao();
+        renderTopo(); renderGuarnicao(); renderAssinaturas();
       } else {
         form[d.chip] = atual === d.valor ? "" : d.valor;
         if (d.chip === "conferencia") {
@@ -2453,9 +2949,25 @@ window.SESCINC_LOGIN_ATIVO = false;
       indiceImagem = Number(d.assImagem);
       $("arquivo-assinatura").click();
     } else if (d.assLimpar !== undefined) {
-      form.assinaturas[Number(d.assLimpar)].imagem = "";
-      renderAssinaturas(); salvar();
-      refocar(e, '[data-assinar="' + d.assLimpar + '"]');
+      var imagemAtualAss = form.assinaturas[0].imagem;
+      var eqAss = equipePadraoDe(form);
+      var guardadaAss = eqAss
+        ? window.SescincCadastro.slotDe(eqAss, "faisca1", 0).imagem : "";
+      confirmar("Limpar assinatura do BA-CE",
+        guardadaAss && guardadaAss === imagemAtualAss
+          ? "Limpar a assinatura de " + (form.assinaturas[0].nome || "BA-CE") +
+            "? Ela também sai do cadastro guardado da equipe " + eqAss +
+            " e não volta sozinha no próximo Livro nem no PTR. " +
+            "O histórico já salvo não muda."
+          : "Limpar a assinatura deste plantão? " +
+            (guardadaAss
+              ? "A assinatura guardada da equipe " + eqAss + " é outra e continua guardada."
+              : "Não há assinatura guardada desta equipe para apagar."),
+        "Limpar", function () {
+          form.assinaturas[0].imagem = "";
+          guardarAssinaturaCe("", imagemAtualAss);
+          renderAssinaturas(); salvar();
+        });
     } else if (d.histAbrir !== undefined) {
       var h = historico[Number(d.histAbrir)];
       salvarAgora(false);
@@ -2622,6 +3134,7 @@ window.SESCINC_LOGIN_ATIVO = false;
   $("ass-usar").addEventListener("click", function () {
     if (baseCarregando) return;
     if (tracos.length || baseLimpa) {
+      var imagemAnteriorAss = form.assinaturas[indiceAssinatura].imagem;
       if (!tracos.length && baseLimpa) {
         form.assinaturas[indiceAssinatura].imagem = "";
       } else if (imagemBase && !baseLimpa) {
@@ -2640,6 +3153,7 @@ window.SESCINC_LOGIN_ATIVO = false;
         recorte.getContext("2d").drawImage(canvas, x0, y0, recorte.width, recorte.height, 0, 0, recorte.width, recorte.height);
         form.assinaturas[indiceAssinatura].imagem = assinaturaLeve(recorte);
       }
+      guardarAssinaturaCe(form.assinaturas[indiceAssinatura].imagem, imagemAnteriorAss);
       renderAssinaturas(); salvar();
     }
     $("modal-assinatura").classList.remove("aberto");
@@ -2701,6 +3215,7 @@ window.SESCINC_LOGIN_ATIVO = false;
       };
       img.onload = function () {
         form.assinaturas[indiceImagem].imagem = prepararImagemAssinatura(img);
+        guardarAssinaturaCe(form.assinaturas[indiceImagem].imagem, "");
         renderAssinaturas(); salvar();
       };
       img.src = leitor.result;
@@ -2716,8 +3231,8 @@ window.SESCINC_LOGIN_ATIVO = false;
     confirmar("Novo plantão",
       "Começar um livro em branco para o próximo plantão? " +
       (equipeAtual
-        ? "Ficam só os nomes da equipe " + equipeAtual + "; o resto abre em branco."
-        : "Os nomes da tela são mantidos; o resto abre em branco.") +
+        ? "Ficam só os nomes e a assinatura do BA-CE da equipe " + equipeAtual + "; o resto abre em branco."
+        : "Os nomes e a assinatura da tela são mantidos; o resto abre em branco.") +
       (form._histId ? " O plantão atual já está no histórico." : ""),
       "Começar em branco", function () {
         var anterior = form;
@@ -2731,6 +3246,11 @@ window.SESCINC_LOGIN_ATIVO = false;
           form.equipe = anterior.equipe;
           form.equipeLivre = anterior.equipeLivre;
           aplicarNomes(form, extrairNomes(anterior));
+          form.assinaturas = [{
+            nome: anterior.assinaturas[0] ? anterior.assinaturas[0].nome : "",
+            funcao: "BA-CE",
+            imagem: anterior.assinaturas[0] ? anterior.assinaturas[0].imagem : ""
+          }];
         }
         renderTudo(); salvar(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2805,7 +3325,8 @@ window.SESCINC_LOGIN_ATIVO = false;
   $("btn-imprimir").addEventListener("click", imprimir);
 
   renderTudo();
-  /* Grava o livro limpo de abertura (só equipe e nomes) por cima do
+  /* Grava o livro limpo de abertura (só equipe, nomes e assinatura
+     do BA-CE) por cima do
      plantão que estava guardado aberto: fechar e reabrir sempre limpa
      o resto. Arquivo com livro embutido entra no histórico aqui. */
   salvar(false);
@@ -2939,27 +3460,159 @@ window.SESCINC_LOGIN_ATIVO = false;
     return f;
   }
 
-  var ptr = normalizarPtr(lerLocal(CHAVE_PTR));
+  /* ---------- Nomes e assinaturas guardados por equipe ----------
+     Mesma regra do Livro, no mesmo cadastro (SescincCadastro): os nomes
+     e as assinaturas de cada BA ficam guardados por equipe, e nome e
+     assinatura do responsável e do gerente também. Ao fechar e abrir,
+     o PTR vem limpo — escala, horário, situações, assunto, observações
+     e fotos em branco — só com equipe, nomes e assinaturas guardados.
+     O PTR preenchido continua no histórico (30 dias) para abrir de
+     novo, sem ser alterado pelo cadastro. */
+  var CADASTRO = window.SescincCadastro;
+  function equipePadraoPtr(f) { return CADASTRO.equipePadraoDe(f || ptr); }
+  function aplicarCadastroPtr(f, equipe) {
+    var nomes = CADASTRO.lerNomes();
+    f.bas = FUNCOES.map(function (_, i) {
+      var mapa = CADASTRO.MAPA_PTR[i];
+      var nome = equipe && nomes.equipes[equipe]
+        ? nomes.equipes[equipe][mapa[0]][mapa[1]] || "" : "";
+      return {
+        nome: nome, situacao: "P",
+        assinatura: equipe ? CADASTRO.imagemPara(equipe, mapa[0], mapa[1], nome) : ""
+      };
+    });
+    var resp = CADASTRO.papelDe("responsavel");
+    var gerente = CADASTRO.papelDe("gerente");
+    f.responsavelNome = resp.ultimoNome || "";
+    f.responsavelAssinatura = CADASTRO.imagemPapelPara("responsavel", f.responsavelNome);
+    f.gerenteNome = gerente.ultimoNome || "";
+    f.gerenteAssinatura = CADASTRO.imagemPapelPara("gerente", f.gerenteNome);
+  }
+  function ptrLimpoComCadastro(equipe) {
+    var f = emBrancoPtr();
+    f._histModelo = true;
+    if (CADASTRO.EQUIPES.indexOf(equipe) !== -1) f.equipe = equipe;
+    aplicarCadastroPtr(f, f.equipe);
+    return f;
+  }
+  function temAlgumNomePtr(bas) {
+    return (bas || []).some(function (b) { return b && String(b.nome || "").trim(); });
+  }
+  function temAlgumaAssinaturaPtr(bas) {
+    return (bas || []).some(function (b) { return b && b.assinatura; });
+  }
+  function cadastroEquipeVazioPtr(equipe) {
+    var nomes = CADASTRO.lerNomes().equipes[equipe];
+    var semNomes = !nomes || CADASTRO.GRUPOS.every(function (g) {
+      return nomes[g.chave].every(function (n) { return !String(n || "").trim(); });
+    });
+    var semAssinaturas = CADASTRO.GRUPOS.every(function (g) {
+      return nomes && g && CADASTRO.lerAssinaturas().equipes[equipe][g.chave]
+        .every(function (slot) { return !slot.imagem; });
+    });
+    return semNomes && semAssinaturas;
+  }
+  /* Digitar/corrigir um nome com uma equipe selecionada já atualiza o
+     cadastro daquela equipe na hora (o mesmo do Livro). */
+  function atualizarNomePtrCadastro(indice, valor) {
+    var eq = equipePadraoPtr(ptr);
+    if (!eq) return;
+    var nomes = CADASTRO.lerNomes();
+    var mapa = CADASTRO.MAPA_PTR[indice];
+    nomes.equipes[eq][mapa[0]][mapa[1]] = valor;
+    nomes.ultimaEquipe = eq;
+    CADASTRO.gravarNomes(nomes, "ptr", "nome");
+  }
+  function guardarAssinaturaBaPtr(indice, imagem, imagemAnterior) {
+    var eq = equipePadraoPtr(ptr);
+    if (!eq) return; /* sem equipe padrão, fica só neste PTR */
+    var mapa = CADASTRO.MAPA_PTR[indice];
+    if (imagem) {
+      CADASTRO.definirAssinatura(eq, mapa[0], mapa[1],
+        ptr.bas[indice].nome, imagem, "ptr");
+    } else {
+      CADASTRO.limparAssinatura(eq, mapa[0], mapa[1], imagemAnterior, "ptr");
+    }
+  }
+
+  var ptrAtualGuardado = normalizarPtr(lerLocal(CHAVE_PTR));
   var histPtr = lerLocal(CHAVE_PTR_HIST);
   if (!Array.isArray(histPtr)) histPtr = [];
   histPtr = histPtr.filter(function (h) { return h && h.form && typeof h.form === "object"; });
   limparHistoricoAntigoPtr();
 
+  /* Primeira vez com esta regra: os nomes que já estão no PTR aberto e
+     no histórico entram no cadastro das equipes que ainda não têm
+     nomes (sem sobrescrever o cadastro do Livro), para ninguém digitar
+     tudo de novo. Só nesta primeira vez: apagar um nome depois não o
+     faz voltar do histórico. As assinaturas já foram aproveitadas pelo
+     módulo do cadastro, antes de o Livro e o PTR limparem a tela. */
+  (function semearNomesDoPtr() {
+    var cadastroAss = CADASTRO.lerAssinaturas();
+    if (cadastroAss.semeadoNomesPtr) return;
+    var nomes = CADASTRO.lerNomes();
+    var mudou = false;
+    function aproveitar(f) {
+      var eq = CADASTRO.equipePadraoDe(f);
+      if (!eq || !f || !Array.isArray(f.bas)) return;
+      f.bas.slice(0, CADASTRO.MAPA_PTR.length).forEach(function (b, i) {
+        if (!b || !String(b.nome || "").trim()) return;
+        var mapa = CADASTRO.MAPA_PTR[i];
+        if (!String(nomes.equipes[eq][mapa[0]][mapa[1]] || "").trim()) {
+          nomes.equipes[eq][mapa[0]][mapa[1]] = b.nome;
+          mudou = true;
+        }
+      });
+      if (!nomes.ultimaEquipe) { nomes.ultimaEquipe = eq; mudou = true; }
+    }
+    histPtr.slice().reverse().forEach(function (h) { aproveitar(h.form); });
+    aproveitar(ptrAtualGuardado);
+    cadastroAss.semeadoNomesPtr = true;
+    CADASTRO.gravarAssinaturas("ptr", "nome");
+    if (mudou) CADASTRO.gravarNomes(nomes, "ptr", "nome");
+  })();
+
+  /* Abertura do PTR: limpo, só com nomes e assinaturas guardados da
+     última equipe, mesmo que o aparelho tenha um PTR preenchido
+     guardado — ele continua no histórico para abrir de novo. Se o PTR
+     aberto ainda não estava no histórico, ele entra agora, para a
+     limpeza da abertura não apagar preenchimento nenhum. */
+  var ptr = (function ptrDeAbertura() {
+    var atual = ptrAtualGuardado;
+    var jaNoHistorico = atual._histId && histPtr.some(function (h) {
+      return h.id === atual._histId;
+    });
+    if (!atual._histModelo && !atual._histIgnorar && !jaNoHistorico &&
+        temConteudoPtr(atual)) {
+      var idNovo = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+      var copiaAtual = JSON.parse(JSON.stringify(atual));
+      copiaAtual._histId = idNovo;
+      delete copiaAtual._histModelo; delete copiaAtual._histIgnorar;
+      delete copiaAtual._histAtualizadoEm;
+      histPtr.unshift({ id: idNovo, atualizadoEm: Date.now(), form: copiaAtual });
+      if (!gravarLocal(CHAVE_PTR_HIST, histPtr)) histPtr.shift();
+    }
+    return ptrLimpoComCadastro(CADASTRO.lerNomes().ultimaEquipe);
+  })();
+
   /* ---------- Histórico automático do PTR ----------
      Ao preencher, o PTR já fica no histórico: um único registro por PTR
      (ptr._histId), atualizado a cada salvamento, sem duplicar a cada
-     digitação. Não entra: PTR em branco, o modelo de "Novo PTR" (nomes,
-     equipe e escala mantidos, até a primeira edição) e o PTR que a pessoa
+     digitação. Não entra: PTR em branco, o modelo limpo de
+     abertura/"Novo PTR" (só nomes e assinaturas guardados, até
+     preencher algo do treinamento) e o PTR que a pessoa
      excluiu do histórico estando aberto (_histIgnorar). */
   function temConteudoPtr(f) {
-    if (f.escala || f.escalaLivre || f.equipe || f.equipeLivre || f.horaInicio ||
-        f.horaFim || f.teoria || f.pratica || String(f.assunto || "").trim() ||
-        String(f.obs || "").trim() || String(f.responsavelNome || "").trim() ||
-        f.responsavelAssinatura || String(f.gerenteNome || "").trim() ||
-        f.gerenteAssinatura) return true;
+    /* Equipe, nomes, assinaturas, responsável e gerente sozinhos não
+       são um treinamento: são o cadastro guardado que abre preenchido.
+       O registro no histórico nasce quando algo do treinamento é
+       preenchido (escala, horário, teoria/prática, assunto, situação
+       diferente de presente, foto etc.). */
+    if (f.escala || f.escalaLivre || f.horaInicio || f.horaFim ||
+        f.teoria || f.pratica || String(f.assunto || "").trim() ||
+        String(f.obs || "").trim()) return true;
     if ((f.bas || []).some(function (b) {
-      return b && (String(b.nome || "").trim() || b.assinatura ||
-        (b.situacao && b.situacao !== "P"));
+      return b && b.situacao && b.situacao !== "P";
     })) return true;
     return (f.fotos || []).some(function (foto) {
       return foto && (foto.imagem || String(foto.legenda || "").trim());
@@ -3119,7 +3772,8 @@ window.SESCINC_LOGIN_ATIVO = false;
   function statusPtr(msg) { $("status-salvo").textContent = msg; }
   function salvarPtrAgora(edicao, imediato) {
     clearTimeout(timerSalvarPtr);
-    if (edicao) delete ptr._histModelo;
+    /* Editar só nome/assinatura guardados não cria PTR no histórico */
+    if (edicao && temConteudoPtr(ptr)) delete ptr._histModelo;
     var okHistorico = sincronizarHistoricoPtr(!!edicao, imediato);
     var okAtual = gravarLocal(CHAVE_PTR, ptr);
     return okHistorico && okAtual;
@@ -3127,7 +3781,7 @@ window.SESCINC_LOGIN_ATIVO = false;
   /* salvarPtr() é o salvamento de uma edição; salvarPtr(false) é só gravar
      o estado atual (abertura da página, abrir do histórico, novo PTR). */
   function salvarPtr(edicao) {
-    if (edicao !== false) delete ptr._histModelo;
+    if (edicao !== false && temConteudoPtr(ptr)) delete ptr._histModelo;
     clearTimeout(timerSalvarPtr);
     timerSalvarPtr = setTimeout(function () {
       var ok = salvarPtrAgora(edicao !== false);
@@ -3138,6 +3792,10 @@ window.SESCINC_LOGIN_ATIVO = false;
         ? (window.SESCINC_LOGIN_ATIVO === false
           ? "Não foi possível salvar o PTR neste aparelho (memória cheia?) — salve em PDF agora para não perder"
           : "Não foi possível salvar o PTR neste aparelho (memória cheia?) — confira o status de sincronização acima")
+        : ptr._histModelo
+          ? "PTR limpo" + (equipePadraoPtr(ptr)
+            ? " — só os nomes e as assinaturas da equipe " + equipePadraoPtr(ptr) + " guardados"
+            : " — selecione a equipe para os nomes e as assinaturas ficarem guardados")
         : "PTR salvo automaticamente às " + String(agora.getHours()).padStart(2, "0") + ":" +
           String(agora.getMinutes()).padStart(2, "0") + ":" +
           String(agora.getSeconds()).padStart(2, "0") +
@@ -3178,8 +3836,54 @@ window.SESCINC_LOGIN_ATIVO = false;
     if (!e.detail || e.detail.tipo !== "ptr") return;
     var lido = lerLocal(CHAVE_PTR_HIST);
     if (Array.isArray(lido)) histPtr = lido;
+    /* Registros que desceram da conta podem trazer assinaturas: se
+       ainda não havia nenhuma guardada, elas entram no cadastro */
+    CADASTRO.semearSeVazio("ptr");
+    if (ptr._histModelo) {
+      aplicarCadastroPtr(ptr, equipePadraoPtr(ptr));
+      renderTabelaPtr(); renderResponsavelPtr();
+    }
     renderHistoricoPtr();
     tentarAdotarVersaoNovaPtr();
+  });
+  /* Cadastro alterado no Livro (ou em outra aba): PTR limpo já mostra
+     nomes, equipe e assinaturas novos; PTR já preenchido é um registro
+     e não é sobrescrito — só recebe assinaturas que estiverem vazias
+     e forem de quem está na função. */
+  window.addEventListener("cadastro-alterado", function (e) {
+    if (!e.detail || e.detail.origem === "ptr") return;
+    if (ptr._histModelo) {
+      var ultima = CADASTRO.lerNomes().ultimaEquipe;
+      if (ultima && ultima !== equipePadraoPtr(ptr)) {
+        ptr = ptrLimpoComCadastro(ultima);
+        renderTudoPtr();
+      } else {
+        aplicarCadastroPtr(ptr, equipePadraoPtr(ptr));
+        renderTabelaPtr(); renderResponsavelPtr();
+      }
+      return;
+    }
+    if (e.detail.tipo !== "assinatura" &&
+        e.detail.tipo !== "responsavel" && e.detail.tipo !== "gerente") return;
+    var eq = equipePadraoPtr(ptr);
+    var mudou = false;
+    if (eq) {
+      ptr.bas.forEach(function (b, i) {
+        if (b.assinatura || !String(b.nome || "").trim()) return;
+        var mapa = CADASTRO.MAPA_PTR[i];
+        var imagem = CADASTRO.imagemPara(eq, mapa[0], mapa[1], b.nome);
+        if (imagem) { b.assinatura = imagem; mudou = true; }
+      });
+    }
+    if (!ptr.responsavelAssinatura && ptr.responsavelNome) {
+      var imgResp = CADASTRO.imagemPapelPara("responsavel", ptr.responsavelNome);
+      if (imgResp) { ptr.responsavelAssinatura = imgResp; mudou = true; }
+    }
+    if (!ptr.gerenteAssinatura && ptr.gerenteNome) {
+      var imgGer = CADASTRO.imagemPapelPara("gerente", ptr.gerenteNome);
+      if (imgGer) { ptr.gerenteAssinatura = imgGer; mudou = true; }
+    }
+    if (mudou) { renderTabelaPtr(); renderResponsavelPtr(); salvarPtr(); }
   });
   document.addEventListener("focusout", function () {
     setTimeout(tentarAdotarVersaoNovaPtr, 400);
@@ -3214,7 +3918,11 @@ window.SESCINC_LOGIN_ATIVO = false;
     document.querySelector(".dica").style.display = semDocumento ? "none" : "";
     if (aba === "ptr") {
       statusPtr(salvarPtrAgora(false)
-        ? "PTR-BA — ao preencher, salva automaticamente e já fica no histórico (30 dias)"
+        ? (ptr._histModelo
+          ? "PTR limpo" + (equipePadraoPtr(ptr)
+            ? " — só os nomes e as assinaturas da equipe " + equipePadraoPtr(ptr) + " guardados; ao preencher o treinamento, salva e fica no histórico (30 dias)"
+            : " — selecione a equipe para os nomes e as assinaturas ficarem guardados")
+          : "PTR-BA — ao preencher, salva automaticamente e já fica no histórico (30 dias)")
         : "Não foi possível salvar o PTR (memória cheia? remova uma foto)");
       document.title = "PTR-BA SESCINC – SBPS";
       requestAnimationFrame(ajustarTextosPtr);
@@ -3224,7 +3932,7 @@ window.SESCINC_LOGIN_ATIVO = false;
       statusPtr("Histórico do Livro e do PTR — guardado por 30 dias neste aparelho");
       document.title = "Histórico SESCINC – SBPS";
     } else {
-      statusPtr("Nomes guardados por equipe — ao fechar e abrir, o Livro vem limpo, só com os nomes da equipe");
+      statusPtr("Nomes e assinaturas guardados por equipe — ao fechar e abrir, Livro e PTR vêm limpos, só com os nomes e as assinaturas da equipe");
       document.title = "Livro de Serviço SESCINC – SBPS";
       window.dispatchEvent(new Event("mostrar-livro"));
     }
@@ -3480,9 +4188,60 @@ window.SESCINC_LOGIN_ATIVO = false;
     else if (t.id === "ptr-hora-fim") ptr.horaFim = t.value;
     else if (t.id === "ptr-assunto") { ptr.assunto = t.value; ajustarTextosPtr(); }
     else if (t.id === "ptr-obs") { ptr.obs = t.value; ajustarTextosPtr(); }
-    else if (t.id === "ptr-responsavel-nome") ptr.responsavelNome = t.value;
-    else if (t.id === "ptr-gerente-nome") ptr.gerenteNome = t.value;
-    else if (t.dataset.ptrNome !== undefined) ptr.bas[Number(t.dataset.ptrNome)].nome = t.value;
+    else if (t.id === "ptr-responsavel-nome") {
+      ptr.responsavelNome = t.value;
+      CADASTRO.definirNomePapel("responsavel", t.value, "ptr");
+      if (ptr._histModelo) {
+        /* PTR limpo: a assinatura guardada só fica se o nome continua
+           sendo o de quem assinou */
+        ptr.responsavelAssinatura =
+          CADASTRO.imagemPapelPara("responsavel", t.value);
+        renderResponsavelPtr();
+      } else if (ptr.responsavelAssinatura) {
+        CADASTRO.renomearAssinaturaPapel("responsavel",
+          ptr.responsavelAssinatura, t.value, "ptr");
+      }
+    }
+    else if (t.id === "ptr-gerente-nome") {
+      ptr.gerenteNome = t.value;
+      CADASTRO.definirNomePapel("gerente", t.value, "ptr");
+      if (ptr._histModelo) {
+        ptr.gerenteAssinatura = CADASTRO.imagemPapelPara("gerente", t.value);
+        renderResponsavelPtr();
+      } else if (ptr.gerenteAssinatura) {
+        CADASTRO.renomearAssinaturaPapel("gerente",
+          ptr.gerenteAssinatura, t.value, "ptr");
+      }
+    }
+    else if (t.dataset.ptrNome !== undefined) {
+      var indiceNome = Number(t.dataset.ptrNome);
+      ptr.bas[indiceNome].nome = t.value;
+      atualizarNomePtrCadastro(indiceNome, t.value);
+      if (ptr._histModelo) {
+        /* PTR limpo: a assinatura guardada só fica se o nome continua
+           sendo o de quem assinou */
+        var eqNome = equipePadraoPtr(ptr);
+        var mapaNome = CADASTRO.MAPA_PTR[indiceNome];
+        ptr.bas[indiceNome].assinatura = eqNome
+          ? CADASTRO.imagemPara(eqNome, mapaNome[0], mapaNome[1], t.value) : "";
+        var assinaturaAntes = t.closest("tr")
+          ? t.closest("tr").querySelector(".ptr-ass-mini img") : null;
+        if (!!assinaturaAntes !== !!ptr.bas[indiceNome].assinatura) {
+          var cursorNome = t.selectionStart;
+          renderTabelaPtr();
+          var campoNome = document.querySelector(
+            '[data-ptr-nome="' + indiceNome + '"]');
+          if (campoNome) {
+            campoNome.focus();
+            try { campoNome.setSelectionRange(cursorNome, cursorNome); } catch (err) {}
+          }
+        }
+      } else if (ptr.bas[indiceNome].assinatura) {
+        var mapaRen = CADASTRO.MAPA_PTR[indiceNome];
+        CADASTRO.renomearAssinatura(equipePadraoPtr(ptr), mapaRen[0], mapaRen[1],
+          ptr.bas[indiceNome].assinatura, t.value, "ptr");
+      }
+    }
     else if (t.dataset.ptrLegenda !== undefined) ptr.fotos[Number(t.dataset.ptrLegenda)].legenda = t.value;
     else return;
     salvarPtr();
@@ -3515,7 +4274,67 @@ window.SESCINC_LOGIN_ATIVO = false;
       "[data-hist-ptr-filtro],[data-hist-ptr-abrir],[data-hist-ptr-duplicar],[data-hist-ptr-excluir]");
     if (!t) return;
     var d = t.dataset;
-    if (d.ptrChip) {
+    if (d.ptrChip === "equipe") {
+      /* Trocar de equipe troca os nomes e as assinaturas dos BA:
+         guarda os da equipe que sai no cadastro dela e traz os da
+         equipe que entra. Sem equipe (ou "Outra"), nomes e assinaturas
+         saem da tela — os das equipes padrão continuam guardados.
+         Responsável e gerente ficam, pois não são de uma equipe só. */
+      var destinoPtr = ptr.equipe === d.valor ? "" : d.valor;
+      var anteriorPadraoPtr = equipePadraoPtr(ptr);
+      var basNaTela = ptr.bas.map(function (b) {
+        return { nome: b.nome, situacao: b.situacao, assinatura: b.assinatura };
+      });
+      var respNaTela = { nome: ptr.responsavelNome, assinatura: ptr.responsavelAssinatura };
+      var gerenteNaTela = { nome: ptr.gerenteNome, assinatura: ptr.gerenteAssinatura };
+      ptr.equipe = destinoPtr;
+      if (CADASTRO.EQUIPES.indexOf(destinoPtr) !== -1) {
+        /* Nomes/assinaturas feitos antes de escolher a equipe não se
+           perdem: se aquela equipe ainda não tem cadastro, eles viram
+           o cadastro dela. */
+        if (!anteriorPadraoPtr &&
+            (temAlgumNomePtr(basNaTela) || temAlgumaAssinaturaPtr(basNaTela))) {
+          var nomesAdocao = CADASTRO.lerNomes();
+          var cadastroVazio = cadastroEquipeVazioPtr(destinoPtr);
+          basNaTela.forEach(function (b, i) {
+            var mapa = CADASTRO.MAPA_PTR[i];
+            if (cadastroVazio) {
+              nomesAdocao.equipes[destinoPtr][mapa[0]][mapa[1]] = b.nome;
+            }
+            var nomeCadastro = nomesAdocao.equipes[destinoPtr][mapa[0]][mapa[1]] || "";
+            if (b.assinatura &&
+                !CADASTRO.slotDe(destinoPtr, mapa[0], mapa[1]).imagem &&
+                (!nomeCadastro ||
+                 CADASTRO.chaveNome(nomeCadastro) === CADASTRO.chaveNome(b.nome))) {
+              CADASTRO.definirAssinatura(destinoPtr, mapa[0], mapa[1],
+                b.nome, b.assinatura, "ptr");
+            }
+          });
+          nomesAdocao.ultimaEquipe = destinoPtr;
+          CADASTRO.gravarNomes(nomesAdocao, "ptr", "equipe");
+        } else {
+          var nomesEquipe = CADASTRO.lerNomes();
+          nomesEquipe.ultimaEquipe = destinoPtr;
+          CADASTRO.gravarNomes(nomesEquipe, "ptr", "equipe");
+        }
+        aplicarCadastroPtr(ptr, destinoPtr);
+        /* Situações já marcadas neste PTR não são apagadas pela troca */
+        basNaTela.forEach(function (b, i) { ptr.bas[i].situacao = b.situacao; });
+      } else {
+        aplicarCadastroPtr(ptr, "");
+        basNaTela.forEach(function (b, i) { ptr.bas[i].situacao = b.situacao; });
+        var nomesSemEquipe = CADASTRO.lerNomes();
+        nomesSemEquipe.ultimaEquipe = "";
+        CADASTRO.gravarNomes(nomesSemEquipe, "ptr", "equipe");
+        if (destinoPtr === "livre") ptr.equipeLivre = "";
+      }
+      ptr.responsavelNome = respNaTela.nome;
+      ptr.responsavelAssinatura = respNaTela.assinatura;
+      ptr.gerenteNome = gerenteNaTela.nome;
+      ptr.gerenteAssinatura = gerenteNaTela.assinatura;
+      renderTopoPtr(); renderTabelaPtr(); renderResponsavelPtr(); salvarPtr();
+      refocarPtr(e, '[data-ptr-chip="equipe"][data-valor="' + d.valor + '"]');
+    } else if (d.ptrChip) {
       ptr[d.ptrChip] = ptr[d.ptrChip] === d.valor ? "" : d.valor;
       renderTopoPtr(); salvarPtr();
       refocarPtr(e, '[data-ptr-chip="' + d.ptrChip + '"][data-valor="' + d.valor + '"]');
@@ -3525,18 +4344,43 @@ window.SESCINC_LOGIN_ATIVO = false;
       refocarPtr(e, '[data-ptr-tipo="' + d.ptrTipo + '"]');
     } else if (d.ptrAssinar !== undefined) {
       var i = Number(d.ptrAssinar);
+      var anteriorAssBa = ptr.bas[i].assinatura;
       abrirAssinaturaPtr(ptr.bas[i].assinatura,
         "Assinar — " + (ptr.bas[i].nome || FUNCOES[i]),
-        function (imagem) { ptr.bas[i].assinatura = imagem; renderTabelaPtr(); salvarPtr(); });
+        function (imagem) {
+          ptr.bas[i].assinatura = imagem;
+          guardarAssinaturaBaPtr(i, imagem, anteriorAssBa);
+          renderTabelaPtr(); salvarPtr();
+        });
     } else if (d.ptrAssImagem !== undefined) {
       var idxImg = Number(d.ptrAssImagem);
       pedirImagemAssinaturaPtr(function (imagem) {
-        ptr.bas[idxImg].assinatura = imagem; renderTabelaPtr(); salvarPtr();
+        ptr.bas[idxImg].assinatura = imagem;
+        guardarAssinaturaBaPtr(idxImg, imagem, "");
+        renderTabelaPtr(); salvarPtr();
       });
     } else if (d.ptrAssLimpar !== undefined) {
-      ptr.bas[Number(d.ptrAssLimpar)].assinatura = "";
-      renderTabelaPtr(); salvarPtr();
-      refocarPtr(e, '[data-ptr-assinar="' + d.ptrAssLimpar + '"]');
+      var indiceLimpar = Number(d.ptrAssLimpar);
+      var imagemAtualBa = ptr.bas[indiceLimpar].assinatura;
+      var eqLimpar = equipePadraoPtr(ptr);
+      var mapaLimpar = CADASTRO.MAPA_PTR[indiceLimpar];
+      var guardadaBa = eqLimpar
+        ? CADASTRO.slotDe(eqLimpar, mapaLimpar[0], mapaLimpar[1]).imagem : "";
+      confirmarPtr("Limpar assinatura",
+        guardadaBa && guardadaBa === imagemAtualBa
+          ? "Limpar a assinatura de " + (ptr.bas[indiceLimpar].nome || FUNCOES[indiceLimpar]) +
+            "? Ela também sai do cadastro guardado da equipe " + eqLimpar +
+            " e não volta sozinha no próximo PTR nem no Livro. " +
+            "O histórico já salvo não muda."
+          : "Limpar a assinatura deste PTR? " +
+            (guardadaBa
+              ? "A assinatura guardada da equipe " + eqLimpar + " é outra e continua guardada."
+              : "Não há assinatura guardada desta equipe para apagar."),
+        "Limpar", function () {
+          ptr.bas[indiceLimpar].assinatura = "";
+          guardarAssinaturaBaPtr(indiceLimpar, "", imagemAtualBa);
+          renderTabelaPtr(); salvarPtr();
+        });
     } else if (d.ptrFotoEscolher !== undefined) {
       var inp = paginaPtr.querySelector('[data-ptr-arquivo="' + d.ptrFotoEscolher + '"]');
       if (inp) inp.click();
@@ -3842,50 +4686,114 @@ window.SESCINC_LOGIN_ATIVO = false;
   });
   $("ptr-responsavel-imagem").addEventListener("click", function () {
     pedirImagemAssinaturaPtr(function (imagem) {
-      ptr.responsavelAssinatura = imagem; renderResponsavelPtr(); salvarPtr();
+      ptr.responsavelAssinatura = imagem;
+      CADASTRO.definirAssinaturaPapel("responsavel", ptr.responsavelNome, imagem, "ptr");
+      renderResponsavelPtr(); salvarPtr();
     });
   });
   $("ptr-gerente-imagem").addEventListener("click", function () {
     pedirImagemAssinaturaPtr(function (imagem) {
-      ptr.gerenteAssinatura = imagem; renderResponsavelPtr(); salvarPtr();
+      ptr.gerenteAssinatura = imagem;
+      CADASTRO.definirAssinaturaPapel("gerente", ptr.gerenteNome, imagem, "ptr");
+      renderResponsavelPtr(); salvarPtr();
     });
   });
   $("ptr-responsavel-assinar").addEventListener("click", function () {
+    var anteriorResp = ptr.responsavelAssinatura;
     abrirAssinaturaPtr(ptr.responsavelAssinatura,
       "Assinar — " + (ptr.responsavelNome || "Responsável pela instrução"),
-      function (imagem) { ptr.responsavelAssinatura = imagem; renderResponsavelPtr(); salvarPtr(); });
+      function (imagem) {
+        ptr.responsavelAssinatura = imagem;
+        if (imagem) {
+          CADASTRO.definirAssinaturaPapel("responsavel", ptr.responsavelNome, imagem, "ptr");
+        } else {
+          CADASTRO.limparAssinaturaPapel("responsavel", anteriorResp, "ptr");
+        }
+        renderResponsavelPtr(); salvarPtr();
+      });
   });
   $("ptr-responsavel-limpar").addEventListener("click", function () {
-    ptr.responsavelAssinatura = "";
-    renderResponsavelPtr(); salvarPtr();
+    var imagemAtualResp = ptr.responsavelAssinatura;
+    var guardadaResp = CADASTRO.papelDe("responsavel").imagem;
+    confirmarPtr("Limpar assinatura do responsável",
+      guardadaResp && guardadaResp === imagemAtualResp
+        ? "Limpar a assinatura de " + (ptr.responsavelNome || "responsável pela instrução") +
+          "? Ela também sai do cadastro guardado e não volta sozinha no próximo PTR. " +
+          "O histórico já salvo não muda."
+        : "Limpar a assinatura deste PTR? " +
+          (guardadaResp
+            ? "A assinatura guardada do responsável é outra e continua guardada."
+            : "Não há assinatura guardada do responsável para apagar."),
+      "Limpar", function () {
+        ptr.responsavelAssinatura = "";
+        CADASTRO.limparAssinaturaPapel("responsavel", imagemAtualResp, "ptr");
+        renderResponsavelPtr(); salvarPtr();
+      });
   });
   $("ptr-gerente-assinar").addEventListener("click", function () {
+    var anteriorGerente = ptr.gerenteAssinatura;
     abrirAssinaturaPtr(ptr.gerenteAssinatura,
       "Assinar — " + (ptr.gerenteNome || "Gerente"),
-      function (imagem) { ptr.gerenteAssinatura = imagem; renderResponsavelPtr(); salvarPtr(); });
+      function (imagem) {
+        ptr.gerenteAssinatura = imagem;
+        if (imagem) {
+          CADASTRO.definirAssinaturaPapel("gerente", ptr.gerenteNome, imagem, "ptr");
+        } else {
+          CADASTRO.limparAssinaturaPapel("gerente", anteriorGerente, "ptr");
+        }
+        renderResponsavelPtr(); salvarPtr();
+      });
   });
   $("ptr-gerente-limpar").addEventListener("click", function () {
-    ptr.gerenteAssinatura = "";
-    renderResponsavelPtr(); salvarPtr();
+    var imagemAtualGerente = ptr.gerenteAssinatura;
+    var guardadaGerente = CADASTRO.papelDe("gerente").imagem;
+    confirmarPtr("Limpar assinatura do gerente",
+      guardadaGerente && guardadaGerente === imagemAtualGerente
+        ? "Limpar a assinatura de " + (ptr.gerenteNome || "gerente") +
+          "? Ela também sai do cadastro guardado e não volta sozinha no próximo PTR. " +
+          "O histórico já salvo não muda."
+        : "Limpar a assinatura deste PTR? " +
+          (guardadaGerente
+            ? "A assinatura guardada do gerente é outra e continua guardada."
+            : "Não há assinatura guardada do gerente para apagar."),
+      "Limpar", function () {
+        ptr.gerenteAssinatura = "";
+        CADASTRO.limparAssinaturaPapel("gerente", imagemAtualGerente, "ptr");
+        renderResponsavelPtr(); salvarPtr();
+      });
   });
 
   /* ---------- Barra de ferramentas na aba PTR ---------- */
   $("btn-novo").addEventListener("click", function () {
     if (document.body.dataset.aba !== "ptr") return;
     salvarPtrAgora(false);
+    var equipeAtualPtr = equipePadraoPtr(ptr);
     confirmarPtr("Novo PTR",
-      "Começar um PTR em branco? Os nomes da equipe são mantidos; o resto (situações, assinaturas, assunto e fotos) abre em branco." +
+      "Começar um PTR em branco? " +
+      (equipeAtualPtr
+        ? "Ficam só os nomes e as assinaturas da equipe " + equipeAtualPtr +
+          " (e do responsável e do gerente); o resto (escala, horário, situações, assunto e fotos) abre em branco."
+        : "Os nomes e as assinaturas da tela são mantidos; o resto (escala, horário, situações, assunto e fotos) abre em branco.") +
       (ptr._histId ? " O PTR atual já está no histórico." : ""),
       "Começar em branco", function () {
         var anterior = ptr;
-        ptr = emBrancoPtr();
-        // Modelo: entra no histórico na primeira edição, não agora.
-        ptr._histModelo = true;
-        ptr.bas = anterior.bas.map(function (b) {
-          return { nome: b.nome, situacao: "P", assinatura: "" };
-        });
-        ptr.equipe = anterior.equipe; ptr.equipeLivre = anterior.equipeLivre;
-        ptr.escala = anterior.escala; ptr.escalaLivre = anterior.escalaLivre;
+        if (equipeAtualPtr) {
+          var nomesNovo = CADASTRO.lerNomes();
+          nomesNovo.ultimaEquipe = equipeAtualPtr;
+          CADASTRO.gravarNomes(nomesNovo, "ptr", "equipe");
+          ptr = ptrLimpoComCadastro(equipeAtualPtr);
+        } else {
+          ptr = emBrancoPtr();
+          ptr._histModelo = true;
+          ptr.bas = anterior.bas.map(function (b) {
+            return { nome: b.nome, situacao: "P", assinatura: b.assinatura };
+          });
+          ptr.equipe = anterior.equipe; ptr.equipeLivre = anterior.equipeLivre;
+          ptr.responsavelNome = anterior.responsavelNome;
+          ptr.responsavelAssinatura = anterior.responsavelAssinatura;
+          ptr.gerenteNome = anterior.gerenteNome;
+          ptr.gerenteAssinatura = anterior.gerenteAssinatura;
+        }
         renderTudoPtr(); salvarPtr(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
@@ -3964,7 +4872,10 @@ window.SESCINC_LOGIN_ATIVO = false;
   });
 
   renderTudoPtr();
-  /* PTR já preenchido de antes entra no histórico ao abrir a página */
+  /* Grava o PTR limpo de abertura (só equipe, nomes e assinaturas
+     guardados) por cima do PTR que estava guardado aberto: fechar e
+     reabrir sempre limpa o resto. O PTR preenchido continua no
+     histórico para abrir de novo. */
   salvarPtr(false);
 })();
 </script>
@@ -4112,8 +5023,8 @@ window.SESCINC_LOGIN_ATIVO = false;
     $("btn-sync").hidden = !LOGIN_ATIVO;
     var dicaPdf = $("dica-pdf");
     if (dicaPdf) dicaPdf.innerHTML = LOGIN_ATIVO
-      ? "“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro, só os nomes de cada equipe ficam guardados — ao fechar e abrir, o resto vem limpo e o plantão preenchido fica no histórico, sincronizado com a sua conta."
-      : "“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro, só os nomes de cada equipe ficam guardados — ao fechar e abrir, o resto vem limpo e o plantão preenchido fica no histórico (30 dias).";
+      ? "“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro e no PTR, os nomes e as assinaturas de cada equipe ficam guardados neste aparelho — ao fechar e abrir, o resto vem limpo, já com os nomes e as assinaturas da equipe, e o documento preenchido fica no histórico, sincronizado com a sua conta. “Limpar” uma assinatura apaga também a guardada."
+      : "“Salvar em PDF” abre a impressão: escolha <b>Salvar como PDF</b> (A4). No Livro e no PTR, os nomes e as assinaturas de cada equipe ficam guardados neste aparelho — ao fechar e abrir, o resto vem limpo, já com os nomes e as assinaturas da equipe, e o documento preenchido fica no histórico (30 dias). “Limpar” uma assinatura apaga também a guardada.";
     var offline = $("entrar-offline");
     if (offline) offline.hidden = !!sessao || navigator.onLine !== false;
     var btn = $("btn-sync");
@@ -4131,10 +5042,10 @@ window.SESCINC_LOGIN_ATIVO = false;
       estadoSync === "ok" ? " sync-ok" :
       estadoSync === "salvando" ? " sync-salvando" : " sync-erro");
     $("hist-desc-livro").textContent = sessao
-      ? "Ao preencher, o plantão entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro."
+      ? "Ao preencher, o plantão entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF. Ao fechar e abrir de novo, o Livro abre limpo, só com os nomes e a assinatura do BA-CE da última equipe. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro."
       : descLivroOriginal;
     $("hist-desc-ptr").textContent = sessao
-      ? "Ao preencher, o PTR entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF. Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro."
+      ? "Ao preencher, o PTR entra aqui automaticamente e sincroniza com a sua conta a cada alteração — ao entrar em outro aparelho com a mesma conta, ele está aqui para continuar até salvar em PDF. Ao fechar e abrir de novo, o PTR abre limpo, só com os nomes e as assinaturas da última equipe (e do responsável e do gerente). Cada registro mostra o horário da última atualização; salvar de novo atualiza o mesmo registro, sem criar outro."
       : descPtrOriginal;
     $("sync-deslogado").hidden = !!sessao;
     $("sync-logado").hidden = !sessao;

@@ -935,17 +935,16 @@
   }
 </style>
 </head>
-<body data-aba="livro" data-autenticado="sim" data-login="desativado">
+<body data-aba="livro" data-autenticado="nao" data-login="ativo">
 <script>
-/* LOGIN DESATIVADO POR ENQUANTO (28/12/2026, a pedido do Daniel):
-   o app abre direto no Livro, sem tela de entrar, e funciona só neste
-   aparelho (histórico automático, fotos, assinaturas e PDF locais).
-   O código do login/sincronização (Supabase), a conta e os dados
-   guardados NÃO foram apagados — estão só desligados.
-   >>> PARA REATIVAR O LOGIN: troque false por true na linha abaixo. <<<
-   Com true, volta tudo como era: página inicial = Entrar, com sessão
-   salva entra direto no Livro/PTR e sincroniza automaticamente. */
-window.SESCINC_LOGIN_ATIVO = false;
+/* LOGIN ATIVADO (02/01/2027, a pedido do Daniel; desativado em
+   28/12/2026): a página inicial é a de Entrar, com a conta única
+   dos chefes de equipe; com sessão salva entra direto no Livro/PTR
+   e sincroniza automaticamente com o Supabase.
+   >>> PARA DESATIVAR O LOGIN: troque true por false abaixo. <<<
+   Com false, o app abre direto no Livro, só neste aparelho, sem
+   apagar código, conta, sessão guardada nem fila de envios. */
+window.SESCINC_LOGIN_ATIVO = true;
 (function () {
   if (!window.SESCINC_LOGIN_ATIVO) {
     document.body.dataset.login = "desativado";

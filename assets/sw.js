@@ -21,7 +21,7 @@
  */
 "use strict";
 
-var VERSAO = "sescinc-v3";
+var VERSAO = "sescinc-v4";
 var CACHE = "livro-sescinc-" + VERSAO;
 
 /* Arquivos do app para guardar já na instalação. A lista tenta os
